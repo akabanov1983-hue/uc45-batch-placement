@@ -1,0 +1,1961 @@
+<!doctype html>
+<html lang="ru" data-visualize-standalone>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://persistent.oaistatic.com/plugins/visualize/; style-src 'unsafe-inline' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>UC-45 — Пакетное размещение документов · Прототип v3</title>
+<style>:root {
+  color-scheme: light dark;
+  background-color: var(
+    --background,
+    var(--color-background-primary, light-dark(rgb(255 255 255), rgb(24 24 24)))
+  ) !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --color-background-primary,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --card-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --popover: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255), rgb(45 45 45))
+  );
+  --popover-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --primary: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --primary-foreground: var(
+    --color-text-inverse,
+    light-dark(rgb(255 255 255), rgb(13 13 13))
+  );
+  --secondary: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%))
+  );
+  --secondary-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: var(
+    --color-text-secondary,
+    light-dark(rgb(26 28 31 / 49.4%), rgb(255 255 255 / 49.8%))
+  );
+  --accent: var(
+    --color-background-info,
+    light-dark(rgb(229 242 255), rgb(13 39 63))
+  );
+  --accent-foreground: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --destructive: var(
+    --color-text-warning,
+    light-dark(rgb(226 85 7), rgb(255 133 73))
+  );
+  --border: var(
+    --color-border-secondary,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+  --input: var(
+    --color-border-primary,
+    light-dark(
+      rgb(26 28 31 / 11.8%),
+      color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+    )
+  );
+  --ring: var(
+    --color-ring-primary,
+    light-dark(rgb(51 156 255), rgb(131 195 255 / 76%))
+  );
+  --font-size-base: var(--font-text-md-size, 16px);
+  --blue: light-dark(rgb(51 156 255), rgb(51 156 255));
+  --orange: light-dark(rgb(226 85 7), rgb(251 106 34));
+  --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+  --red: light-dark(rgb(224 46 42), rgb(255 103 100));
+  --purple: light-dark(rgb(146 79 247), rgb(173 123 249));
+  --yellow: light-dark(rgb(255 195 0), rgb(255 210 64));
+  --viz-series-1: var(--primary);
+  --viz-series-2: light-dark(rgb(243 136 59), rgb(245 154 86));
+  --viz-series-3: light-dark(rgb(93 201 119), rgb(116 213 139));
+  --viz-series-4: light-dark(rgb(235 119 177), rgb(240 143 192));
+  --viz-series-5: light-dark(rgb(155 121 236), rgb(170 145 239));
+  --viz-series-6: light-dark(rgb(58 185 177), rgb(90 203 194));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans:
+    -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI",
+    Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji",
+    "Segoe UI Symbol";
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --icon-size: 16px;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --corner-shape: round;
+  --radius: var(--border-radius-lg, 8px);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z'/%3E%3C/svg%3E");
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html > body {
+  /* Preserve MCP aliases for older inline renderers without creating :root cycles. */
+  --color-background-primary: var(
+    --background,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --color-text-primary: var(
+    --foreground,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --color-border-secondary: var(
+    --border,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+
+  margin: 0;
+  padding: var(--visualize-paint-gutter, 0px);
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans) !important;
+  -webkit-font-smoothing: antialiased;
+  font-size: var(--font-size-base);
+  line-height: calc(var(--font-size-base) * 1.625);
+  font-weight: var(--font-weight-normal);
+}
+
+.cursor-interaction {
+  cursor: var(--cursor-interaction, pointer);
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: var(--cursor-interaction, pointer);
+  text-decoration: none;
+  text-underline-offset: 2px;
+  font-weight: inherit;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+li,
+.table {
+  font-family: var(--font-sans);
+}
+
+h1 {
+  font-size: calc(var(--font-size-base) * 1.5);
+  line-height: 1.3333333333;
+}
+
+h2 {
+  font-size: calc(var(--font-size-base) * 1.25);
+  line-height: 1.4;
+}
+h3 {
+  font-size: calc(var(--font-size-base) * 1.125);
+  line-height: 1.5555555556;
+}
+h4 {
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+h5,
+h6 {
+  font-size: var(--font-size-base);
+  line-height: calc(var(--font-size-base) * 1.625);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+b,
+strong,
+th {
+  font-weight: 600;
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-shape);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+pre,
+pre code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: calc(var(--font-size-base) * 0.875);
+  line-height: calc(var(--font-size-base) * 1.625);
+  font-family: var(--font-sans);
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.table :is(th, td):not(:last-child) {
+  padding-inline-end: calc(var(--font-size-base) * 1.5);
+}
+
+.table-responsive > .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead :is(th, td) {
+  border-bottom-color: var(--border-strong, var(--input));
+  padding-block: calc(var(--font-size-base) / 2);
+  line-height: var(--font-size-base);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.table tbody :is(th, td) {
+  padding-block: calc(var(--font-size-base) * 0.625);
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 8px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align="right"]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align="center"]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  corner-shape: var(--corner-shape);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+.widget {
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  box-shadow: 0 0 0 0.5px var(--border-strong, var(--border));
+  color: var(--foreground);
+  background: var(--background);
+}
+
+#widget > :not(.card, .widget, .progress) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  border: 1px solid var(--border);
+  corner-shape: var(--corner-shape);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-sans);
+  padding: 5px 12px;
+  border-color: color-mix(
+    in oklab,
+    light-dark(var(--primary-foreground), var(--foreground)) 5%,
+    transparent
+  );
+  border-radius: var(--radius-2xl);
+  color: light-dark(var(--primary-foreground), var(--foreground));
+  background: light-dark(var(--foreground), var(--popover));
+  box-shadow: 0 8px 18px rgb(15 23 42 / 20%);
+  letter-spacing: -0.15px;
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+hr {
+  width: 100%;
+  height: 1px;
+  margin-block: 6px;
+  border: 0;
+  background: var(--border);
+}
+
+.nav {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.progress {
+  display: flex;
+  height: 8px;
+  margin-block: calc((var(--line-height-normal, 1.5em) - 8px) / 2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}
+
+.progress-bar:only-child {
+  border-radius: var(--radius-full);
+}
+
+.progress-bar {
+  height: 100%;
+  flex-shrink: 0;
+  border: 0;
+  background: var(--viz-series-1);
+}
+
+.viz-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: color-mix(in srgb, var(--foreground) 40%, var(--muted-foreground));
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  font-family: var(--font-sans);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 1;
+}
+
+small,
+.text-small {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls > .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls > .form-label > :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.nav-link,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+/* Match inline alignment without overriding a containing flex or grid layout. */
+.btn,
+.nav-link,
+.form-control,
+.form-select,
+.form-range,
+.form-check {
+  vertical-align: middle;
+}
+
+.btn,
+.nav-link {
+  --btn-size: calc(12px + 2 * var(--control-spacing, 12px));
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  corner-shape: var(--corner-shape);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: inherit;
+  font-family: var(--font-sans);
+  height: fit-content;
+  min-height: var(--btn-size);
+  padding-inline: var(--control-spacing, 12px);
+  border-color: transparent;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+}
+
+.btn {
+  border-color: var(--border);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+}
+
+/* Codex Button size="compact"; appearance stays with the button variant. */
+.btn-sm {
+  --btn-size: 24px;
+  padding-inline: 8px;
+  font-size: calc(var(--font-size-base) * 12 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 12 / 16), 1px);
+  line-height: 16px;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: var(--cursor-interaction, pointer);
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.nav-link:not(:disabled):not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.btn-primary {
+  border-color: var(--border);
+  color: var(--primary-foreground);
+  background: var(--foreground);
+  background-clip: border-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: border-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--muted-foreground);
+  background: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.nav-pills .nav-link {
+  min-width: 0;
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.nav-justified .nav-link {
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nav-pills .nav-link.active {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+/* Shared preview chrome; product styles stay inside each variant. */
+.viz-dotted-background {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 14%, transparent) 0.8px,
+    transparent 0.8px
+  );
+  background-position: center;
+  background-size: 16px 16px;
+}
+
+.viz-carousel {
+  position: relative;
+  min-width: 0;
+}
+
+.viz-carousel:has(> .viz-carousel-controls) {
+  min-height: calc(60px + var(--viz-carousel-picker-height, 0px));
+  padding-bottom: 60px;
+}
+
+.viz-carousel > [data-variant][hidden] {
+  display: none !important;
+}
+
+.viz-carousel > [data-variant] {
+  isolation: isolate;
+}
+
+.viz-carousel-controls {
+  --viz-carousel-hover: light-dark(
+    color-mix(in srgb, var(--foreground) 5.4%, transparent),
+    color-mix(in srgb, var(--foreground) 7.8%, transparent)
+  );
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  /* Leave room for the host's design-controls launcher at the trailing edge. */
+  max-width: calc(100% - 96px);
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans);
+  /* Match the settings dropdown chrome independently of the content font size. */
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+  transform: translateX(-50%);
+  user-select: none;
+}
+
+/* Keep authored mockup button styles out of the shared carousel chrome. */
+.viz-carousel-controls button,
+.viz-carousel-picker > summary {
+  display: flex !important;
+  height: auto !important;
+  min-height: 30px;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px;
+  padding: 0 6px !important;
+  -webkit-app-region: no-drag;
+  border: 0 !important;
+  border-radius: 14px !important;
+  color: inherit !important;
+  background: transparent !important;
+  font: inherit !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.viz-carousel-controls > button,
+.viz-carousel-picker > summary {
+  position: relative;
+  isolation: isolate;
+}
+
+.viz-carousel-controls > button {
+  --icon-size: 16px;
+  width: 30px !important;
+  padding: 0 !important;
+}
+
+.viz-carousel-picker > summary {
+  padding-inline: 12px !important;
+}
+
+.viz-carousel-controls .viz-carousel-caret {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin: 0;
+  color: inherit;
+  transform: rotate(180deg);
+}
+
+.viz-carousel-controls > button > svg,
+.viz-carousel-controls .viz-carousel-caret,
+.viz-carousel-count {
+  opacity: 0.5;
+}
+
+.viz-carousel-controls > button::before,
+.viz-carousel-picker > summary::before {
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: 12px;
+  content: "";
+  pointer-events: none;
+}
+
+.viz-carousel-controls > button:hover::before,
+.viz-carousel-picker > summary:hover::before {
+  background: var(--viz-carousel-hover);
+}
+
+.viz-carousel-controls > button,
+.viz-carousel-controls [data-lucide],
+.viz-carousel-controls .lucide {
+  flex-shrink: 0;
+}
+
+.viz-carousel-picker {
+  min-width: 0;
+}
+
+.viz-carousel-picker > summary {
+  min-width: 0;
+  list-style: none;
+}
+
+.viz-carousel-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.viz-carousel-count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.viz-carousel-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viz-carousel-options {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  max-height: 240px;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  box-shadow: 0 4px 12px light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 25%));
+}
+
+.viz-carousel-options > button {
+  border-radius: max(0px, calc(var(--radius-lg) - 5px)) !important;
+  width: 100% !important;
+  min-height: 28px;
+  justify-content: flex-start !important;
+  padding: 4px 8px !important;
+  font-size: var(--font-size-small) !important;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.viz-carousel-options > [aria-current="true"],
+.viz-carousel-options > button:hover {
+  background: var(--viz-carousel-hover) !important;
+}
+
+.btn:disabled,
+.nav-link:disabled,
+.nav-link[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  padding-inline: calc(4px + var(--control-spacing, 12px) / 2);
+  border-color: var(--input);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.4285714286;
+}
+.form-control:is(
+  [type="file"],
+  [type="date"],
+  [type="datetime-local"],
+  [type="month"],
+  [type="week"],
+  [type="color"]
+) {
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  line-height: 18px;
+}
+.form-control:is(
+  [type="date"],
+  [type="datetime-local"],
+  [type="month"],
+  [type="week"]
+) {
+  padding-inline: var(--control-spacing, 12px);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type="file"] {
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+  padding: 0;
+}
+
+.form-control[type="file"]::file-selector-button {
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+  min-height: calc(10px + 2 * var(--control-spacing, 12px));
+  padding-inline: var(--control-spacing, 12px);
+  margin-inline-end: var(--control-spacing, 12px);
+}
+
+.form-control[type="file"]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type="color"] {
+  width: 40px;
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+  corner-shape: var(--corner-shape);
+}
+
+textarea.form-control {
+  height: auto;
+  resize: vertical;
+  min-height: 96px;
+  padding: 8px 10px;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: none;
+}
+.form-control:disabled {
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  opacity: 1;
+}
+.form-control[aria-invalid="true"] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 20%, transparent);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: fit-content;
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  margin: 0;
+  /* The secondary icon role is 14px at compact density and 16px at web density. */
+  --icon-size: calc(10px + var(--control-spacing, 12px) / 2);
+  /* Settings dropdowns retain a 12px inset and a 4px text-to-chevron gap. */
+  padding: 0 calc(16px + var(--icon-size)) 0 12px;
+  outline: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 0.6px),
+      var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    ),
+    linear-gradient(
+      135deg,
+      transparent calc(50% - 0.6px),
+      var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    );
+  background-position:
+    calc(100% - 12px - var(--icon-size) / 2) 50%,
+    calc(100% - 12px - var(--icon-size) * 0.18) 50%;
+  background-repeat: no-repeat;
+  background-size: calc(var(--icon-size) * 0.32) calc(var(--icon-size) * 0.32);
+  cursor: var(--cursor-interaction, default);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+}
+
+.form-select :is(option, optgroup) {
+  color: var(--popover-foreground);
+  background-color: var(--popover);
+}
+
+.form-select :is(option, optgroup):disabled {
+  color: var(--muted-foreground);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.form-select:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.form-select:disabled {
+  opacity: 0.4;
+}
+
+.form-check {
+  display: flex;
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+  corner-shape: round;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  width: calc(10px + var(--control-spacing, 12px) / 2);
+  height: calc(10px + var(--control-spacing, 12px) / 2);
+  border-color: var(--border-strong, var(--input));
+  border-radius: calc(var(--radius-sm) / 2);
+  background-color: transparent;
+  color: var(--foreground);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:is(:checked, :indeterminate) {
+  border-color: var(--border-strong, var(--input));
+  background-color: color-mix(in srgb, var(--popover) 96%, transparent);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: "";
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+  background-color: var(--foreground);
+}
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:indeterminate::before {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 65%;
+  height: 6.65%;
+  margin: auto;
+  border-radius: var(--radius-full);
+  background: var(--foreground);
+  mask: none;
+  content: "";
+}
+
+.form-check-input[type="radio"] {
+  border-radius: var(--radius-full);
+  width: 16px;
+  height: 16px;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--input);
+}
+
+.form-check-input[type="radio"]:checked {
+  border: 0;
+  background: radial-gradient(
+    circle,
+    var(--primary-foreground) 0 3px,
+    var(--foreground) 3px
+  );
+  box-shadow: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.form-check:not(.form-switch) .form-check-input[type="checkbox"]:focus-visible {
+  border-color: var(--ring);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+.form-check:not(.form-switch) .form-check-input[type="radio"]:disabled,
+.form-check:not(.form-switch)
+  .form-check-input[type="radio"]:disabled
+  + .form-check-label {
+  opacity: 0.5;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  content: "";
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  border-color: #fff;
+  background: #fff;
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--blue);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+  outline: none;
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--primary);
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  outline: none;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: transparent;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  background: var(--form-range-track, var(--border));
+  height: 2px;
+  border-radius: var(--radius-full);
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  margin-top: -9px;
+  border-color: transparent;
+  background: currentColor;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Outline the native track and thumb, preserving the larger input hit area. */
+.form-range:focus-visible::-webkit-slider-runnable-track {
+  outline: 2px auto Highlight;
+  outline-color: -webkit-focus-ring-color;
+}
+
+.form-range::-moz-range-track {
+  background: var(--form-range-track, var(--border));
+  height: 2px;
+  border-radius: var(--radius-full);
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  border-color: transparent;
+  background: currentColor;
+  box-shadow: var(--shadow-sm);
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.form-range:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  .is-selected
+) {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--blue);
+}
+
+.btn.viz-tile:is([aria-pressed="true"], [aria-selected="true"], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible,
+.nav-link:focus-visible {
+  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.viz-carousel-controls :is(button, summary):focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+}
+
+/* Web recipes are the default, including on renderers without inline style queries. */
+@supports (border-radius: if(style(--corner-shape: round): 1px; else: 2px)) {
+  /* Match the host's proportional text-sm scale at every text preference. */
+  .tooltip,
+  .viz-badge,
+  .btn,
+  .nav-link,
+  .form-control,
+  .form-select {
+    font-size: if(
+      style(--corner-shape: round): round(
+          nearest,
+          calc(var(--font-size-base) * 14 / 16),
+          1px
+        );
+        else: round(nearest, calc(var(--font-size-base) * 13 / 14), 1px)
+    );
+  }
+
+  .btn-sm {
+    font-size: if(
+      style(--corner-shape: round): round(
+          nearest,
+          calc(var(--font-size-base) * 12 / 16),
+          1px
+        );
+        else: round(nearest, calc(var(--font-size-base) * 12 / 14), 1px)
+    );
+  }
+
+  .btn,
+  .nav-link,
+  .form-select {
+    border-radius: if(
+      style(--corner-shape: round): var(--radius-full); else: var(--radius-lg)
+    );
+  }
+
+  .form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+    border-radius: if(
+      style(--corner-shape: round): calc(var(--radius-sm) / 2);
+        else: calc(var(--radius-lg) * 0.4)
+    );
+  }
+
+  .tooltip {
+    font-weight: if(
+      style(--corner-shape: round): 600; else: var(--font-weight-normal)
+    );
+  }
+}
+
+@media (pointer: coarse) {
+  .viz-carousel:has(> .viz-carousel-controls) {
+    min-height: calc(76px + var(--viz-carousel-picker-height, 0px));
+    padding-bottom: 76px;
+  }
+
+  .btn,
+  .nav-link,
+  .viz-carousel-controls button,
+  .viz-carousel-picker > summary,
+  .form-control,
+  .form-select {
+    --btn-size: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Keep small-screen WebKit from zooming when a text field receives focus. */
+  .form-control,
+  .form-select {
+    font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+    font-size: max(
+      16px,
+      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+    );
+  }
+  .form-control:is(
+    [type="file"],
+    [type="date"],
+    [type="datetime-local"],
+    [type="month"],
+    [type="week"],
+    [type="time"],
+    [type="color"]
+  ) {
+    height: 44px;
+    min-height: 44px;
+    font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+    font-size: max(
+      16px,
+      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+    );
+  }
+
+  .form-control[type="file"]::file-selector-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .form-control-color[type="color"] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .form-control:is(
+    [type="date"],
+    [type="datetime-local"],
+    [type="month"],
+    [type="time"],
+    [type="week"]
+  ) {
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 8px;
+  }
+
+  .form-check {
+    min-height: 44px;
+    padding-inline: 15px;
+  }
+
+  .form-check-input {
+    position: relative;
+  }
+
+  .form-check-input::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+
+  .form-check-label {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .form-range {
+    height: 44px;
+    touch-action: pan-y;
+  }
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget > svg {
+  width: 100%;
+}
+
+/* Model-authored chart rules can otherwise stretch icons after these styles load. */
+svg.lucide {
+  display: block;
+  width: var(--icon-size) !important;
+  height: var(--icon-size) !important;
+  flex: none;
+  margin: 0 !important;
+  stroke-width: 1.6;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+
+html>body{padding:0}</style>
+<style>html,body{margin:0;padding:0;background:#f0f1f2;color-scheme:light}</style></head>
+<body>
+
+<div id="gedk-packet-v2" lang="ru">
+  <div class="test-bar">
+    <span>Прототип v3 · обращения к ГЭДК и СУПП имитируются</span>
+    <label>Сценарий <select data-scenario aria-label="Сценарий тестирования"><option value="success">Успешное размещение</option><option value="signature">Проверка ЭЦП провалена</option><option value="hash">Ошибка расчёта хэша</option><option value="import">Временная ошибка импорта</option><option value="syntax">Ошибка синтаксиса запроса / выражения</option><option value="field">Поле не найдено</option><option value="required">Не заполнено обязательное поле</option><option value="filetype">Не найден тип файла</option><option value="format">Ошибка формата значения</option><option value="unknown">Ответ о размещении потерян</option></select></label>
+    <button type="button" class="test-link cursor-interaction" data-action="resolve-import-issue" hidden>Имитировать устранение причины ошибки</button>
+    <button type="button" class="test-link cursor-interaction" data-action="example">Подготовить пример пакета</button>
+    <button type="button" class="test-link cursor-interaction" data-action="reset">Начать сначала</button>
+  </div>
+  <div class="test-notice" role="status" hidden></div>
+  <div class="app-shell">
+    <header class="app-navbar"><span class="brand"><span class="logo-mark" aria-hidden="true">Г</span> ГЭДК</span><nav aria-label="Основное меню"><span class="nav-text">Поиск</span><span class="nav-text">Справочники</span><span class="nav-text">Отчёты</span><div class="create-wrap"><button type="button" class="create-button cursor-interaction" data-action="menu" aria-expanded="false">Создать ▾</button><div class="create-menu" hidden><button type="button" data-action="open-single">Размещение документа</button><button type="button" data-action="open-batch">Пакетное размещение документов <span class="new-mark">Новый пункт</span></button></div></div></nav><span class="test-user">Тестовый пользователь</span></header>
+    <div class="screen"></div>
+  </div>
+  <div class="popup-host"></div>
+  <input type="file" multiple data-file-picker hidden aria-label="Выбрать файлы">
+  <div class="sr" aria-live="polite" data-live></div>
+</div>
+<style>
+#gedk-packet-v2{font:14px/1.45 Arial,sans-serif;color:#303638;color-scheme:light;--paper:#fff;--canvas:#f0f1f2;--line:#d8dddf;--muted:#73797c;--blue:#276aa1;--tab:#9ba8ad;--error:#b12b24;--green:#247141;background:transparent}
+#gedk-packet-v2 *{box-sizing:border-box}
+#gedk-packet-v2 button,#gedk-packet-v2 input,#gedk-packet-v2 select,#gedk-packet-v2 textarea{font-family:inherit;font-size:13px}
+#gedk-packet-v2 button:disabled{opacity:.45;cursor:not-allowed}
+#gedk-packet-v2 button:focus-visible,#gedk-packet-v2 input:focus-visible,#gedk-packet-v2 select:focus-visible,#gedk-packet-v2 textarea:focus-visible{outline:2px solid #3184c5;outline-offset:2px}
+#gedk-packet-v2 [hidden]{display:none!important}
+#gedk-packet-v2 h1{font-size:18px;font-weight:500;line-height:1.4;margin:0}
+#gedk-packet-v2 h2{font-size:16px;font-weight:500;margin:0}
+#gedk-packet-v2 h3{font-size:14px;font-weight:500;margin:0}
+#gedk-packet-v2 p{margin:0}
+#gedk-packet-v2 .test-bar{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;padding:0 90px 12px 0;color:#657079;font-size:12px}
+#gedk-packet-v2 .test-bar label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#gedk-packet-v2 .test-bar select{border:1px solid var(--line);background:#fff;padding:5px;color:#434b50;max-width:100%}
+#gedk-packet-v2 .test-link{border:0;background:transparent;color:var(--blue);padding:4px 0;font-size:12px}
+#gedk-packet-v2 .test-notice{padding:8px 12px;background:#eef5fb;color:#245d88;font-size:12px;margin-bottom:10px;border-left:3px solid #709bc0}
+#gedk-packet-v2 .app-shell{border:1px solid #c7cdd1;border-radius:4px;background:var(--canvas);overflow:clip}
+#gedk-packet-v2 .app-navbar{background:#fafafa;display:flex;align-items:center;gap:30px;min-height:57px;padding:10px 19px;border-bottom:1px solid #c4ccd1;position:relative;z-index:10}
+#gedk-packet-v2 .brand{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:22px;color:#303030}
+#gedk-packet-v2 .logo-mark{background:#f4ce47;border:1px solid #b9910a;border-radius:3px;padding:0 7px;font-size:24px;line-height:1.25}
+#gedk-packet-v2 .app-navbar nav{display:flex;align-items:center;gap:22px;font-size:13px;flex-wrap:wrap}
+#gedk-packet-v2 .nav-text{color:#59656c}
+#gedk-packet-v2 .test-user{margin-left:auto;color:#75818a;font-size:12px}
+#gedk-packet-v2 .create-wrap{position:relative}
+#gedk-packet-v2 .create-button{background:#337ab7;color:#fff;border:1px solid #2b6da4;border-radius:3px;padding:7px 13px}
+#gedk-packet-v2 .create-menu{position:absolute;top:calc(100% + 5px);left:0;width:306px;background:#fff;border:1px solid #cbd0d3;box-shadow:0 5px 15px #0002;padding:5px 0;z-index:20}
+#gedk-packet-v2 .create-menu button{width:100%;display:block;border:0;background:#fff;color:#35424a;text-align:left;padding:11px 13px;white-space:normal}
+#gedk-packet-v2 .create-menu button:hover{background:#edf3f8}
+#gedk-packet-v2 .new-mark{font-size:10px;color:#8b6500;background:#fff2bc;padding:2px 4px;white-space:nowrap;margin-left:4px}
+#gedk-packet-v2 .home{min-height:540px;padding:20px}
+#gedk-packet-v2 .home-title{border-bottom:2px solid #9ba8ad;padding-bottom:9px;font-size:14px;text-transform:uppercase}
+#gedk-packet-v2 .home-hint{margin:65px auto 0;max-width:470px;padding:22px;background:#fff;border:1px solid #dce0e3;color:#5e6a72}
+#gedk-packet-v2 .home-hint h2{color:#333;margin-bottom:8px}
+#gedk-packet-v2 .entry-path{margin-top:12px;color:#286995;font-size:13px}
+#gedk-packet-v2 .canvas{padding:15px;background:#737879}
+#gedk-packet-v2 .window{margin:0 auto;max-width:1140px;background:#fff;border-radius:4px;box-shadow:0 5px 20px #0003;min-width:0}
+#gedk-packet-v2 .window.maximized{max-width:none}
+#gedk-packet-v2 .window-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 17px;color:#171717}
+#gedk-packet-v2 .window-header h1{flex:1;text-align:center}
+#gedk-packet-v2 .window-controls{display:flex;gap:7px;align-items:center}
+#gedk-packet-v2 .icon-button{border:0;background:transparent;color:#111;padding:3px 5px;font-size:21px;line-height:1;min-width:27px;min-height:28px}
+#gedk-packet-v2 .window-mode{padding:0 18px 11px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:#6d7478}
+#gedk-packet-v2 .path-steps{display:flex;gap:0;background:#eef0f1;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 13px;flex-wrap:wrap}
+#gedk-packet-v2 .path-steps button{background:transparent;border:0;border-bottom:3px solid transparent;padding:11px 13px;color:#58666e}
+#gedk-packet-v2 .path-steps button.active{color:#111;border-bottom-color:#1b303b}
+#gedk-packet-v2 .window-body{padding:18px;min-height:380px}
+#gedk-packet-v2 .window-footer{border-top:1px solid var(--line);padding:11px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border-radius:0 0 4px 4px}
+#gedk-packet-v2 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#gedk-packet-v2 .button{border:1px solid #c6cbce;background:#f6f6f6;color:#444;padding:7px 12px;border-radius:3px;min-height:33px;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+#gedk-packet-v2 .button.primary{background:#97a7ae;color:#fff;border-color:#97a7ae;border-radius:20px;padding:7px 18px}
+#gedk-packet-v2 .button.blue{background:#337ab7;color:#fff;border-color:#337ab7}
+#gedk-packet-v2 .button.link{background:transparent;border-color:transparent;padding:3px 0;color:var(--blue);min-height:26px;text-align:left;justify-content:flex-start}
+#gedk-packet-v2 .muted{font-size:12px;color:var(--muted)}
+#gedk-packet-v2 .banner{padding:10px 12px;background:#edf5fb;border-left:3px solid #5090bf;font-size:13px;color:#315c7a;margin-bottom:14px;overflow-wrap:anywhere}
+#gedk-packet-v2 .banner.error{background:#fff2ee;color:#9c3024;border-color:#e77351}
+#gedk-packet-v2 .section-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#gedk-packet-v2 .required{color:#d62419}
+#gedk-packet-v2 .form-row{display:grid;grid-template-columns:178px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;font-size:13px}
+#gedk-packet-v2 .form-row>label,#gedk-packet-v2 .form-row>.label{color:#777;padding-top:7px;overflow-wrap:anywhere}
+#gedk-packet-v2 .input,#gedk-packet-v2 .select,#gedk-packet-v2 .textarea{background:#fff;color:#454b4e;border:0;border-bottom:1px solid #cfd5d8;border-radius:0;width:100%;min-width:0;padding:6px 4px;min-height:32px}
+#gedk-packet-v2 .input::placeholder,#gedk-packet-v2 .textarea::placeholder{color:#9a9a9a}
+#gedk-packet-v2 .textarea{resize:vertical;min-height:64px}
+#gedk-packet-v2 .input.invalid,#gedk-packet-v2 .select.invalid{border-bottom-color:#ce3a2b}
+#gedk-packet-v2 .readonly{padding:7px 4px;border-bottom:1px solid #e0e3e5;min-height:33px;overflow-wrap:anywhere}
+#gedk-packet-v2 .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;margin:10px 0;background:#fafafa;border:1px solid #ddd;box-shadow:0 1px 2px #0001}
+#gedk-packet-v2 .tree{padding:8px 10px;background:#fff;border:1px solid #e1e4e6;margin-bottom:10px}
+#gedk-packet-v2 .tree-branch{color:#676d70;font-size:13px;padding:5px 0}
+#gedk-packet-v2 .tree-leaf{display:block;border:0;background:transparent;color:#626b70;text-align:left;padding:6px 10px 6px 30px;width:100%;overflow-wrap:anywhere}
+#gedk-packet-v2 .tree-leaf.selected{background:#edf1f3;color:#8c6c05}
+#gedk-packet-v2 .tree-leaf:before{content:'▰';color:#e0b62c;margin-right:7px}
+#gedk-packet-v2 .selected-dossier{margin:12px 0;font-size:13px;padding:9px 0;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+#gedk-packet-v2 .client-info{padding-top:8px;border-top:1px solid #eee}
+#gedk-packet-v2 .editor-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:15px;align-items:start}
+#gedk-packet-v2 .doc-list{display:flex;flex-direction:column;gap:7px}
+#gedk-packet-v2 .doc-button{border:1px solid #d6dcdf;border-left:3px solid #bbc4c9;background:#fafafa;padding:10px;text-align:left;color:#454b4f;width:100%;font-size:13px;overflow-wrap:anywhere}
+#gedk-packet-v2 .doc-button.selected{background:#edf3f7;border-left-color:#286a9c}
+#gedk-packet-v2 .doc-button .number{display:block;font-size:11px;color:#7c858b;margin-bottom:3px}
+#gedk-packet-v2 .doc-button .name{display:block;font-weight:500}
+#gedk-packet-v2 .doc-button .meta{display:block;font-size:11px;color:#777;margin-top:4px}
+#gedk-packet-v2 .doc-button .state{display:block;font-size:11px;margin-top:4px;color:#a4382b}
+#gedk-packet-v2 .doc-button .state.done{color:#287347}
+#gedk-packet-v2 .sidebar-actions{display:flex;flex-direction:column;align-items:flex-start;gap:7px;margin-top:10px}
+#gedk-packet-v2 .editor-main{border:1px solid #d7dde0;min-width:0;background:#fff}
+#gedk-packet-v2 .document-tabs{display:flex;gap:0;flex-wrap:wrap;background:#9ba8ad;align-items:stretch}
+#gedk-packet-v2 .document-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:11px 10px;color:#334a58;text-transform:uppercase;font-size:11px;flex:1;min-width:100px}
+#gedk-packet-v2 .document-tabs button.active{color:#111;border-bottom-color:#111;font-weight:500}
+#gedk-packet-v2 .document-tabs button.attention{color:#d00000}
+#gedk-packet-v2 .tab-body{padding:14px 16px;min-height:355px}
+#gedk-packet-v2 .subsection{font-size:13px;font-weight:500;margin:14px 0 4px}
+#gedk-packet-v2 .inline-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#gedk-packet-v2 .inline-row .input{flex:1;min-width:110px}
+#gedk-packet-v2 .switch-row{display:flex;align-items:center;gap:10px;margin:10px 0;color:#737a7e;font-size:13px}
+#gedk-packet-v2 input[type=checkbox]{accent-color:#7e939f;width:16px;height:16px}
+#gedk-packet-v2 .component-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin:10px 0}
+#gedk-packet-v2 .component-tile{border:1px solid #e0e3e5;background:#fff;padding:11px;min-width:0}
+#gedk-packet-v2 .component-title{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:6px}
+#gedk-packet-v2 .component-title button{border:0;background:transparent;padding:0;color:#337caf;text-align:left;overflow-wrap:anywhere;min-width:0}
+#gedk-packet-v2 .component-type{font-size:12px;color:#777;margin:6px 0}
+#gedk-packet-v2 .component-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#888;margin-top:9px}
+#gedk-packet-v2 .add-tile{border:1px solid #e0e3e5;background:#fff;color:#444;min-height:110px;padding:12px;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center}
+#gedk-packet-v2 .plus{font-size:30px;line-height:1;color:green}
+#gedk-packet-v2 .pool-table{border-collapse:collapse;width:100%;font-size:12px}
+#gedk-packet-v2 .pool-table th{text-align:left;font-weight:500;color:#69777e;background:#eef0f1}
+#gedk-packet-v2 .pool-table td,#gedk-packet-v2 .pool-table th{padding:9px 7px;border-bottom:1px solid #e1e5e7;vertical-align:top;overflow-wrap:anywhere}
+#gedk-packet-v2 .pool-table .check-cell{width:30px}
+#gedk-packet-v2 .pool-table td[data-label="Роль"]{white-space:nowrap}
+#gedk-packet-v2 .pool-table td[data-label="Тип компонента"]{width:200px}
+#gedk-packet-v2 .pool-table .select{max-width:100%}
+#gedk-packet-v2 .result-list{display:flex;flex-direction:column;gap:10px}
+#gedk-packet-v2 .result-row{border:1px solid #d8dfe2;background:#fff;padding:13px;min-width:0}
+#gedk-packet-v2 .result-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#gedk-packet-v2 .result-status{font-size:12px;background:#eef1f3;color:#56656e;padding:4px 8px;border-radius:2px}
+#gedk-packet-v2 .result-status.done{background:#eaf6ee;color:#216c3e}
+#gedk-packet-v2 .result-status.error,#gedk-packet-v2 .result-status.invalid{background:#fff0e9;color:#a63725}
+#gedk-packet-v2 .result-status.unknown{background:#fff6d9;color:#8b6b12}
+#gedk-packet-v2 .result-status.running{background:#eaf3fb;color:#26618f}
+#gedk-packet-v2 .lane{display:flex;gap:5px;flex-wrap:wrap;font-size:12px;margin-top:11px;color:#92989b}
+#gedk-packet-v2 .lane span{padding:2px 4px}
+#gedk-packet-v2 .lane .passed{color:#287447}
+#gedk-packet-v2 .lane .current{color:#245e8b;background:#edf4fa}
+#gedk-packet-v2 .lane .failed{color:#a82f21;background:#fff0e9}
+#gedk-packet-v2 .result-message{font-size:12px;margin:8px 0;color:#6a747a;overflow-wrap:anywhere}
+#gedk-packet-v2 .result-message.error{color:#a73829}
+#gedk-packet-v2 .artifact-list{font-size:12px;margin:10px 0 0;padding-left:20px;overflow-wrap:anywhere}
+#gedk-packet-v2 .artifact-list li{padding:3px 0}
+#gedk-packet-v2 .dialog{border:0;border-radius:4px;padding:0;background:#fff;color:#333;max-width:calc(100% - 28px);width:680px;max-height:90vh;box-shadow:0 12px 40px #0005}
+#gedk-packet-v2 .dialog::backdrop{background:#0006}
+#gedk-packet-v2 .dialog.warning{width:610px;border:1px solid #a63b20;border-radius:0}
+#gedk-packet-v2 .dialog-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 17px;color:#151515}
+#gedk-packet-v2 .dialog-header h2{flex:1;text-align:center}
+#gedk-packet-v2 .dialog-content{padding:12px 20px;max-height:64vh;overflow:auto}
+#gedk-packet-v2 .dialog-footer{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;border-top:1px solid #e5e5e5;padding:11px 17px;background:#fff}
+#gedk-packet-v2 .warning .dialog-header{background:#ff7950;padding:15px 20px}
+#gedk-packet-v2 .warning .dialog-header h2{font-size:21px;color:#141414}
+#gedk-packet-v2 .warning .dialog-content{font-size:17px;color:#555;padding:20px 24px}
+#gedk-packet-v2 .warning .dialog-footer{justify-content:center}
+#gedk-packet-v2 .warning .dialog-footer .button{background:#ffab93;border:0;border-radius:11px;min-width:180px;color:#222}
+#gedk-packet-v2 .signature-item{padding:12px 0;border-bottom:1px solid #e2e5e7}
+#gedk-packet-v2 .signature-item .form-row{padding:5px 0;grid-template-columns:135px minmax(0,1fr)}
+#gedk-packet-v2 .dialog .form-row{grid-template-columns:155px minmax(0,1fr)}
+#gedk-packet-v2 .check-line{display:flex;align-items:flex-start;gap:8px;font-size:13px;padding:6px 0}
+#gedk-packet-v2 .check-line input{flex-shrink:0;margin-top:2px}
+#gedk-packet-v2 .link-row{border-bottom:1px solid #e3e6e7;padding:8px 0;font-size:13px;display:flex;gap:10px;justify-content:space-between;align-items:center}
+#gedk-packet-v2 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:800px){#gedk-packet-v2 .editor-layout{grid-template-columns:1fr}#gedk-packet-v2 .doc-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#gedk-packet-v2 .sidebar-actions{flex-direction:row;flex-wrap:wrap}#gedk-packet-v2 .app-navbar{gap:16px}#gedk-packet-v2 .app-navbar nav{gap:14px}#gedk-packet-v2 .test-user{display:none}}
+@media(max-width:550px){#gedk-packet-v2 .test-bar{padding-right:0}#gedk-packet-v2 .nav-text{display:none}#gedk-packet-v2 .app-navbar{justify-content:space-between;padding:9px 12px}#gedk-packet-v2 .create-menu{left:auto;right:0;width:min(290px,calc(100vw - 45px))}#gedk-packet-v2 .canvas{padding:7px}#gedk-packet-v2 .window-body{padding:12px}#gedk-packet-v2 .doc-list{grid-template-columns:1fr}#gedk-packet-v2 .form-row,#gedk-packet-v2 .dialog .form-row,#gedk-packet-v2 .signature-item .form-row{grid-template-columns:1fr;gap:3px}#gedk-packet-v2 .form-row>label,#gedk-packet-v2 .form-row>.label{padding-top:0}#gedk-packet-v2 .path-steps{padding:0 4px}#gedk-packet-v2 .path-steps button{padding:9px 8px;font-size:12px}#gedk-packet-v2 .document-tabs button{min-width:90px;font-size:10px;padding:9px 5px}#gedk-packet-v2 .tab-body{padding:12px}#gedk-packet-v2 .pool-table thead{display:none}#gedk-packet-v2 .pool-table tr{display:block;border-bottom:1px solid #ccd4d9;padding:8px 0}#gedk-packet-v2 .pool-table td{display:block;border:0;padding:4px}#gedk-packet-v2 .pool-table td[data-label]:before{content:attr(data-label) ': ';color:#7c8489}#gedk-packet-v2 .pool-table .check-cell{width:auto}#gedk-packet-v2 .pool-table td[data-label="Тип компонента"]{width:auto}#gedk-packet-v2 .home{padding:14px}#gedk-packet-v2 .home-hint{margin-top:45px}#gedk-packet-v2 .dialog-content{padding:12px}#gedk-packet-v2 .warning .dialog-header h2{font-size:18px}}
+@media(pointer:coarse){#gedk-packet-v2 .button,#gedk-packet-v2 .input,#gedk-packet-v2 .select,#gedk-packet-v2 .tree-leaf{min-height:44px}#gedk-packet-v2 input,#gedk-packet-v2 select,#gedk-packet-v2 textarea{font-size:16px}}
+/* The form fills the available browser viewport on every step. */
+#gedk-packet-v2{height:100dvh;display:flex;flex-direction:column}
+#gedk-packet-v2 .test-bar,#gedk-packet-v2 .test-notice,#gedk-packet-v2 .app-navbar{flex-shrink:0}
+#gedk-packet-v2 .app-shell{flex:1;min-height:0;display:flex;flex-direction:column}
+#gedk-packet-v2 .screen{flex:1;min-height:0;display:flex;flex-direction:column}
+#gedk-packet-v2 .canvas{flex:1;min-height:0;display:flex}
+#gedk-packet-v2 .window{flex:1;max-width:none;width:100%;min-height:0;display:flex;flex-direction:column}
+#gedk-packet-v2 .window-header,#gedk-packet-v2 .window-mode,#gedk-packet-v2 .path-steps,#gedk-packet-v2 .window-footer{flex-shrink:0}
+#gedk-packet-v2 .window-body{flex:1;min-height:0;overflow:auto}
+#gedk-packet-v2 .home{flex:1;overflow:auto;min-height:0}
+</style>
+<script>
+(() => {
+  const root=document.getElementById('gedk-packet-v2');
+  const screen=root.querySelector('.screen'),popupHost=root.querySelector('.popup-host'),picker=root.querySelector('[data-file-picker]');
+  const types={ed:'ЭД',dev:'ДЭВ без подписи',devsign:'ДЭВ с подписью',ec:'ЭК',paper:'БД'};
+  // Demonstration categories. These keys are not API response codes.
+  const importFailures={
+    syntax:{message:'Ошибка синтаксиса запроса или настроенного выражения. Документ не размещён.',detail:"Found closing '}' at position 894 but most recent opening is '(' at position 760",hint:'Передайте технические сведения сопровождению. Нужно исправить запрос или настройку выражения; повтор без исправления не поможет.'},
+    field:{message:'Не найдено поле, указанное при импорте. Документ не размещён.',detail:'msg.error.service.generic.fieldNotFound',hint:'Необходимо проверить имена полей и настройки вида документа. Передайте технические сведения сопровождению.'},
+    required:{message:'Не заполнено обязательное поле. Документ не размещён.',detail:'Не задано значение для обязательного поля product_type ("")',hint:'Проверьте обязательные атрибуты документа. Если значение заполнено, сопровождению нужно проверить его передачу в запросе.'},
+    filetype:{message:'Не найден тип файла. Документ не размещён.',detail:'msg.error.service.generic.fileTypeNotFound',hint:'Проверьте формат исходного файла. Если формат разрешён, сопровождению нужно проверить справочник типов файлов.'},
+    format:{message:'Не удалось разобрать значение атрибута. Документ не размещён.',detail:"Text '' could not be parsed at index 0",hint:'Проверьте заполнение и формат атрибутов. Если они корректны, передайте технические сведения сопровождению.'}
+  };
+  const kinds={'Договор':['Договор','Приложение к договору','Дополнительное соглашение'],'Заявление':['Заявление клиента'],'Анкета':['Анкета клиента'],'Доверенности (ФЛ)':['Доверенность, удостоверенная Банком (копия)','Иная доверенность'],'Иной документ':['Иной документ']};
+  const clients = {
+    '000001': {type:'ФЛ', name:'Иванов Иван Иванович', identifier:'0000000A000PB0', create:true},
+    '000002': {type:'ЮЛ', name:'ООО «Демо»', identifier:'000000002', create:true},
+    '000003': {type:'ФИ', name:'Демо-институт', identifier:'000000003', create:false}
+  };
+  const registry = Object.fromEntries(Object.keys(clients).map(unk => [unk, new Map()]));
+  const dossiers = ['Общие документы УНК_000001','Договор № 42 УНК_000001','Пакет услуг УНК_000001','Текущий счёт УНК_000001'];
+  dossiers.forEach((v,i)=>registry['000001'].set(v,i===1?'42':''));
+  registry['000003'].set('Общие документы УНК_000003','');
+  const archive = [], journal = [];
+  const currentDossiers = () => registry[state.client.unk] || new Map();
+  const clientLocked = () => state.docs.some(isLocked);
+  function selectClient(unk){
+    if(clientLocked() || !clients[unk]) return;
+    if(state.client.unk!==unk){
+      state.defaultDossier='';
+      for(const d of state.docs){d.dossier='';d.links=[];delete d.importIssue;touch(d);}
+    }
+    state.client={unk,found:true}; state.query=unk; state.popup=null;
+    notice('Выберите или создайте досье клиента.');
+  }
+  function dossierButton(docId=''){
+    const allowed=clients[state.client.unk]?.create;
+    return allowed ? btn('Создать досье','create-dossier',docId?'data-doc="'+esc(docId)+'"':'') : '<p class="muted">У вас нет права создавать досье для этого клиента.</p>';
+  }
+  function recordSuccess(d){
+    if(!d.archived){d.archived=true;archive.push({id:d.id,unk:state.client.unk,dossier:d.dossier,title:name(d)});}
+  }
+  function historyView(){
+    const items=xs=>xs.map(x=>'<li>'+esc(x)+'</li>').join('');
+    return '<details><summary>Размещённые документы ('+archive.length+')</summary><ul>'+items(archive.map(x=>x.unk+' / '+x.dossier+' / '+x.title))+'</ul></details><details><summary>Демонстрация журнала администратора ('+journal.length+')</summary><ul>'+items(journal.map(x=>x.time+' / '+x.unk+' / '+x.title+' / '+x.reason))+'</ul></details>';
+  }
+  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const qty=(n,a='файл',b='файла',c='файлов')=>`${n} ${n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c}`;
+  const btn=(t,a,x='',cl='')=>`<button type="button" class="button cursor-interaction ${cl}" data-action="${a}" ${x}>${t}</button>`;
+  const opt=(vals,selected,empty)=>`${empty!==undefined?`<option value="">${esc(empty)}</option>`:''}${vals.map(v=>`<option value="${esc(typeof v==='string'?v:v.value)}" ${(typeof v==='string'?v:v.value)===selected?'selected':''}>${esc(typeof v==='string'?v:v.label)}</option>`).join('')}`;
+  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date());
+  const blankDoc=()=>({id:uid('d'),title:'',kind:'',subtype:'',date:today(),number:'',noNumber:false,description:'',project:false,indefinite:false,start:'',end:'',dossier:'',components:[],links:[],recordLinks:[],revision:0});
+  function init(){return {version:2,view:'home',menu:false,mode:'batch',step:'client',tab:'attributes',client:{unk:'',found:false},defaultDossier:'',files:[],docs:[],active:'',scenario:'success',selected:[],expanded:[],results:{},running:false,popup:null,banner:'',bannerError:false,examplePrepared:false};}
+  let state=init(),runToken=0,pickerTarget=null,localStateTouched=false;
+  const file=id=>state.files.find(f=>f.id===id),doc=id=>state.docs.find(d=>d.id===id),active=()=>doc(state.active)||state.docs[0];
+  const name=d=>d?.title?.trim()||d?.subtype||d?.kind||'Новый документ';
+  const components=()=>state.docs.flatMap(d=>d.components);
+  const scoped=()=>state.mode==='single'?[active()].filter(Boolean):state.docs;
+  const result=d=>state.results[d.id];
+  const isDone=d=>result(d)?.status==='done';
+  const isLocked=d=>['done','unknown'].includes(result(d)?.status);
+  const owners=f=>state.docs.filter(d=>d.components.some(c=>c.file===f.id||c.signs.some(s=>s.file===f.id||s.sgn===f.id)));
+  const freeFiles=()=>state.files.filter(f=>f.role==='document'&&!owners(f).length);
+  const findComp=id=>{for(const d of state.docs){const c=d.components.find(c=>c.id===id);if(c)return {d,c};}return null;};
+  function addFile(f){const ext=f.name.split('.').pop().toLowerCase();const role=['p7s','sig','sign'].includes(ext)?'eds':ext==='sgn'?'sgn':'document';const out={id:uid('f'),name:f.name.slice(0,220),size:Math.max(1,Math.round(f.size/1024)),ext,role,mime:f.type||'application/octet-stream'};state.files.push(out);return out;}
+  function addComponent(d,f,type=f.componentType||'dev'){f.componentType=type;const c={id:uid('c'),file:f.id,title:f.name.replace(/\.[^.]+$/,''),description:'',type,signs:[],order:d.components.length+1};d.components.push(c);return c;}
+  const fileComponentType=f=>components().find(c=>c.file===f.id)?.type||f.componentType||'dev';
+  function setPoolComponentType(id,type){
+    const f=file(id);if(!f||f.role!=='document'||!types[type])return;
+    const ds=owners(f);if(ds.some(isLocked)||ds.some(d=>d.project&&type!=='ed'))return;
+    f.componentType=type;
+    for(const d of ds){for(const c of d.components.filter(c=>c.file===id)){c.type=type;c.signs=[];}touch(d);}
+    notice('Тип компонента сохранён. Ранее привязанные файлы подписей остаются в списке файлов.');
+  }
+  function touch(d){if(!d||isLocked(d))return;d.revision++;if(d.importIssue)state.results[d.id]={...d.importIssue,status:'error'};else delete state.results[d.id];}
+  const fingerprint=c=>JSON.stringify({file:c.file,signs:c.signs});
+  function ready(d){return !isLocked(d)&&!d.importIssue&&result(d)?.status!=='unknown'&&!validate(d).length&&!d.components.some(c=>c.badFingerprint&&c.badFingerprint===fingerprint(c));}
+  function statusCounts(){const ds=scoped();return {done:ds.filter(d=>result(d)?.status==='done').length,error:ds.filter(d=>['error','invalid'].includes(result(d)?.status)).length,unknown:ds.filter(d=>result(d)?.status==='unknown').length,ready:ds.filter(ready).length};}
+  function notice(text,error=false){state.banner=text;state.bannerError=error;}
+  function testNotice(text){const el=root.querySelector('.test-notice');el.textContent=text;el.hidden=!text;}
+  function example(){
+    const oldView=state.view,oldScenario=state.scenario;runToken++;state=init();state.scenario=oldScenario;state.client={unk:'000001',found:true};state.defaultDossier=dossiers[0];state.examplePrepared=true;
+    const fs=[['Договор.pdf','document',420],['Приложение.pdf','document',180],['Договор.sig','eds',8],['Договор_props.sgn','sgn',5],['Приложение.p7s','eds',8],['Приложение_props.sgn','sgn',5],['Заявление.pdf','document',240],['Сведения.pdf','document',125],['Анкета.pdf','document',310],['Анкета.sgn','sgn',5]];
+    state.files=fs.map((f,i)=>({id:'f'+(i+1),name:f[0],role:f[1],size:f[2],ext:f[0].split('.').pop(),mime:f[1]==='document'?'application/pdf':'application/octet-stream'}));
+    const a=blankDoc();Object.assign(a,{id:'d1',title:'Договор с приложением',kind:'Договор',subtype:'Договор',number:'42',dossier:dossiers[1]});addComponent(a,file('f1'),'ed').signs=[{file:'f3',sgn:'f4'}];addComponent(a,file('f2'),'ed').signs=[{file:'f5',sgn:'f6'}];
+    const b=blankDoc();Object.assign(b,{id:'d2',title:'Заявление клиента',kind:'Заявление',subtype:'Заявление клиента',number:'',noNumber:true,dossier:dossiers[0]});addComponent(b,file('f7'));addComponent(b,file('f8'));
+    const c=blankDoc();Object.assign(c,{id:'d3',title:'Анкета клиента',kind:'Анкета',subtype:'Анкета клиента',number:'',noNumber:true,dossier:dossiers[0]});addComponent(c,file('f9'),'devsign').signs=[{file:'f10',sgn:null}];
+    state.docs=[a,b,c];state.active='d1';state.view=oldView;state.step=oldView==='form'?'docs':'client';
+    testNotice(oldView==='home'?'Пример подготовлен: 3 документа из 5 файлов, ЭЦП и SGN. Откройте «Создать → Пакетное размещение документов».':'Пример содержит 3 документа из 5 файлов. Для ЭД уже приложены ЭЦП и SGN.');
+  }
+  function validate(d){
+    const errors=[];if(!state.client.found)errors.push('Найдите клиента по УНК.');if(!d.dossier)errors.push('Выберите конечное досье.');if(!d.kind)errors.push('Выберите вид документа.');if(!d.subtype)errors.push('Выберите подвид документа.');if(!d.date||d.date>today())errors.push('Укажите дату документа не позднее текущей.');if(!d.noNumber&&!d.number.trim())errors.push('Укажите номер документа или отметьте «Б/Н».');if(d.start&&d.end&&d.end<d.start)errors.push('Дата окончания срока действия раньше даты начала.');if(!d.components.length)errors.push('Добавьте хотя бы один компонент.');
+    for(const c of d.components){const filename=file(c.file)?.name||'Файл';if(c.type==='ed'&&!c.signs.length)errors.push(`${filename}: добавьте ЭЦП и SGN.`);if(c.type==='devsign'&&!c.signs.length)errors.push(`${filename}: добавьте SGN.`);const ids=[];for(const s of c.signs){if(c.type==='ed'&&(file(s.file)?.role!=='eds'||file(s.sgn)?.role!=='sgn'))errors.push(`${filename}: для каждой ЭЦП требуется её SGN.`);if(c.type==='devsign'&&file(s.file)?.role!=='sgn')errors.push(`${filename}: требуется файл SGN.`);for(const id of [s.file,s.sgn].filter(Boolean)){if(ids.includes(id))errors.push(`${filename}: один файл подписи или SGN добавлен дважды.`);ids.push(id);if(components().some(other=>other.id!==c.id&&other.signs.some(x=>x.file===id||x.sgn===id)))errors.push(`${filename}: файл подписи или SGN привязан к другому компоненту.`);}}}
+    return [...new Set(errors)];
+  }
+  function persist(){}
+
+
+
+
+  function tree(selected,context){
+    const labels=[...currentDossiers().keys()];
+    return '<div class="tree"><div class="tree-branch">'+esc(clients[state.client.unk].name)+'</div>'+labels.map(v=>btn(esc(v),'leaf','data-context="'+context+'" data-value="'+esc(v)+'" aria-pressed="'+(v===selected)+'"',v===selected?'tree-leaf selected':'tree-leaf')).join('')+(labels.length?'':'<p>У клиента пока нет досье.</p>')+'</div>';
+  }
+  function row(label,content,required=false){return `<div class="form-row"><span class="label">${label}${required?' <span class="required">*</span>':''}</span><div>${content}</div></div>`;}
+  function inputField(field,value,label,extra=''){return `<input class="input" data-doc-field="${field}" value="${esc(value)}" aria-label="${label}" ${extra}>`;}
+  function renderClient(){
+    const c=state.client.found && clients[state.client.unk], disabled=clientLocked()?'disabled':'';
+    const value=x=>'<div class="readonly">'+esc(x)+'</div>';
+    return '<h2>Клиент и досье</h2>'+row('УНК','<input class="input" aria-label="УНК клиента" data-client-unk maxlength="6" value="'+esc(state.query??state.client.unk)+'" '+disabled+'>',true)+btn('Поиск','search-client',disabled)+'<p class="muted">Примеры УНК: 000001 (ФЛ), 000002 (ЮЛ), 000003 (ФИ, без права создания досье).</p>'+
+      (c?'<div class="client-info">'+row(c.type==='ФЛ'?'ФИО физического лица':'Наименование',value(c.name))+row(c.type==='ФЛ'?'Личный номер':'УНП',value(c.identifier))+row('Тип клиента',value(c.type))+'</div>'+tree(state.defaultDossier,'default')+row('Досье по умолчанию',value(state.defaultDossier||'Не выбрано'))+dossierButton()+btn('Очистить выбор досье','clear-dossier','','link'):'');
+  }
+  function attrsView(d){const dis=isLocked(d)?'disabled':'';return `<div class="selected-dossier"><span class="muted">Выбранное досье для размещения:</span><span>${esc(d.dossier||'Не выбрано')}</span>${btn('Выбрать досье','pick-dossier',`data-doc="${d.id}" ${dis}`,'link')}</div>${isLocked(d)?'':dossierButton(d.id)}${row('Номер договора или сделки','<div class="readonly">'+esc(currentDossiers().get(d.dossier)||'')+'</div>')}<h3>Системные</h3>${row('Вид документа',`<select class="select" data-doc-field="kind" aria-label="Вид документа" ${dis}>${opt(Object.keys(kinds),d.kind,'Выберите значение из списка…')}</select>`,true)}${row('Дата документа',inputField('date',d.date,'Дата документа',`type="date" max="${today()}" ${dis}`),true)}${row('Заголовок документа',inputField('title',d.title,'Заголовок документа',`placeholder="Введите текст" ${dis}`))}${row('Описание документа',`<textarea class="textarea" data-doc-field="description" aria-label="Описание документа" placeholder="Введите текст" ${dis}>${esc(d.description)}</textarea>`)}<label class="switch-row"><input type="checkbox" data-doc-field="indefinite" ${d.indefinite?'checked':''} ${dis}> Бессрочный документ</label>${!d.indefinite?row('Дата начала срока действия',inputField('start',d.start,'Дата начала срока действия',`type="date" ${dis}`))+row('Дата истечения срока действия',inputField('end',d.end,'Дата истечения срока действия',`type="date" ${dis}`)):''}<h3 class="subsection">Доп. атрибуты</h3>${row('Подвид документа',`<select class="select" data-doc-field="subtype" aria-label="Подвид документа" ${dis}>${opt(kinds[d.kind]||[],d.subtype,'Выберите подвид')}</select>`,true)}${row('Номер документа',`<div class="inline-row">${inputField('number',d.number,'Номер документа',`placeholder="Введите номер" ${d.noNumber||isLocked(d)?'disabled':''}`)}<label class="check-line"><input type="checkbox" data-doc-field="noNumber" ${d.noNumber?'checked':''} ${dis}> Б/Н</label></div>`,true)}`;}
+  function componentView(d){const dis=isLocked(d)?'disabled':'';return `<div class="section-row"><h3>Компоненты документа</h3></div><div class="component-grid">${d.components.map((c,i)=>{const f=file(c.file),missing=(c.type==='ed'&&(!c.signs.length||c.signs.some(s=>!s.file||!s.sgn)))||(c.type==='devsign'&&!c.signs.length);return `<article class="component-tile"><div class="component-title"><button type="button" data-action="edit-component" data-component="${c.id}" ${dis}>${i+1} - ${esc(c.title||f?.name)}</button><button type="button" data-action="remove-component" data-component="${c.id}" aria-label="Удалить компонент ${esc(f?.name)}" ${dis}>×</button></div><p class="muted">${esc(f?.name)}</p><p class="component-type">${types[c.type]}</p>${['ed','devsign'].includes(c.type)?btn(`✎ Подписи (${c.signs.length})${missing?' · требуется заполнение':''}`,'signatures',`data-component="${c.id}" ${dis}`,'link'):'<p class="muted">Подписи не требуются</p>'}<div class="component-foot"><span>Изменить атрибуты компонента</span><span>${f?.size||0} КБ</span></div></article>`;}).join('')}${!isLocked(d)?`<button type="button" class="add-tile cursor-interaction" data-action="new-component"><span class="plus" aria-hidden="true">＋</span><span><span style="color:#337caf">Создать</span> новый компонент</span></button>`:''}</div>${!isLocked(d)?btn('Выбрать файлы из пакета','bulk-components','','link'):''}`;}
+  function linksView(d,record=false){const ls=record?d.recordLinks:d.links;return `<div class="section-row"><h3>${record?'Ссылки на документы':'Ссылки на досье'}</h3>${btn('＋ Добавить связь',record?'add-record-link':'add-dossier-link',isLocked(d)?'disabled':'')}</div>${ls.length?ls.map((l,i)=>`<div class="link-row"><span>${esc(record?name(doc(l.target)):l.target)}<span class="muted"> · ${l.direction==='both'?'двусторонняя':'односторонняя'}</span></span>${btn('Убрать','remove-link',`data-index="${i}" data-record="${record}" ${isLocked(d)?'disabled':''}`,'link')}</div>`).join(''):'<p class="muted" style="padding:20px 0">Связи не добавлены.</p>'}`;}
+  function editorView(){const d=active();if(!d)return '<p class="muted">Создайте документ.</p>';const errors=result(d)?.status==='invalid'?validate(d):[];const tabs=[['attributes','Атрибуты документа'],['components','Компоненты'],['dossiers','Ссылки на досье'],['records','Ссылки на документы']];return `${state.mode==='batch'?`<div class="section-row"><h2>Документы</h2></div>`:''}<div class="editor-layout" ${state.mode==='single'?'style="grid-template-columns:1fr"':''}>${state.mode==='batch'?`<aside aria-label="Список документов"><div class="doc-list">${state.docs.map((x,i)=>`<button type="button" class="doc-button cursor-interaction ${x.id===d.id?'selected':''}" data-action="select-doc" data-doc="${x.id}" aria-pressed="${x.id===d.id}"><span class="number">Документ ${i+1}</span><span class="name">${esc(name(x))}</span><span class="meta">${qty(x.components.length,'компонент','компонента','компонентов')}</span>${result(x)?`<span class="state ${isDone(x)?'done':''}">${({done:'Размещён',invalid:'Не заполнен',error:'Ошибка',unknown:'Результат уточняется',ready:'Готов',running:'Обрабатывается'})[result(x).status]}</span>`:''}</button>`).join('')}</div><div class="sidebar-actions">${btn('＋ Новый документ','new-doc','','link')}${btn('Удалить черновик','delete-doc',isLocked(d)?'disabled':'','link')}</div></aside>`:''}<section class="editor-main" aria-label="Форма добавления документа"><div class="document-tabs" role="tablist" aria-label="Разделы документа">${tabs.map(([id,t])=>`<button type="button" role="tab" aria-selected="${state.tab===id}" class="cursor-interaction ${state.tab===id?'active':''} ${id==='components'&&d.components.some(c=>['ed','devsign'].includes(c.type)&&!c.signs.length)?'attention':''}" data-action="doc-tab" data-tab="${id}">${t}</button>`).join('')}</div><div class="tab-body">${isLocked(d)?`<div class="banner">${isDone(d)?'Документ размещён. Его данные доступны для просмотра.':'Результат размещения уточняется. Изменение документа недоступно до проверки статуса.'}</div>`:''}${errors.length?`<div class="banner error" role="alert"><ul>${errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}${state.tab==='attributes'?attrsView(d):state.tab==='components'?componentView(d):linksView(d,state.tab==='records')}</div></section></div>`;}
+  function poolView(){return `<div class="section-row"><div><h2>Файлы</h2><p class="muted">${qty(state.files.filter(f=>f.role==='document').length)} документов · ${qty(state.files.filter(f=>f.role!=='document').length)} подписей</p></div>${btn('＋ Добавить файлы','add-pool-files')}</div><table class="pool-table"><thead><tr><th class="check-cell"></th><th>Файл</th><th>Роль</th><th>Тип компонента</th><th>Использование</th></tr></thead><tbody>${state.files.map(f=>{const ds=owners(f),locked=ds.some(isLocked),project=ds.some(d=>d.project);return `<tr><td class="check-cell">${f.role==='document'?`<input type="checkbox" data-pool-select="${f.id}" aria-label="Выбрать ${esc(f.name)}" ${state.selected.includes(f.id)?'checked':''} ${locked?'disabled':''}>`:''}</td><td data-label="Файл">${esc(f.name)}<div class="muted">${f.size} КБ</div></td><td data-label="Роль">${f.role==='document'?'Компонент':'Подпись'}</td><td data-label="Тип компонента">${f.role==='document'?`<select class="select" data-pool-component-type="${f.id}" aria-label="Тип компонента для ${esc(f.name)}" ${locked||project?'disabled':''}>${opt(Object.entries(types).map(([value,label])=>({value,label})),fileComponentType(f))}</select>`:'—'}</td><td data-label="Использование">${esc(ds.length?ds.map(d=>d.subtype||'Подвид не выбран').join(', '):'Не распределён')}</td></tr>`;}).join('')}</tbody></table>${!state.files.length?'<p class="muted" style="padding:20px 0">Добавьте исходные файлы, ЭЦП и SGN. Содержимое файлов никуда не отправляется.</p>':''}<div class="actions" style="margin-top:14px">${btn('Создать документ из выбранных','group-files',state.selected.length?'':'disabled')}${btn('Добавить выбранные в текущий документ','append-files',state.selected.length&&active()&&!isLocked(active())?'':'disabled')}<span class="muted">Выбрано: ${state.selected.length}</span></div>`;}
+  function phases(d){return ['Загрузка файлов',...(d.components.some(c=>c.type==='ed')?['Проверка ЭЦП']:d.components.some(c=>c.type==='devsign')?['Проверка подписей']:[]),'Расчёт общего хэша','Размещение'];}
+  function artifacts(d,r){const out=[];for(const c of d.components){out.push(`${file(c.file)?.name} — компонент (${types[c.type]})`);for(const s of c.signs){if(s.file)out.push(`${file(s.file)?.name} — вложено пользователем`);if(s.sgn)out.push(`${file(s.sgn)?.name} — SGN к ЭЦП, вложен пользователем`);}}if(r?.hashDone)out.push('Общий файл .hash — получен от СУПП для полного состава документа');return `<ul class="artifact-list">${out.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;}
+  function resultView(){const counts=statusCounts(),ds=scoped();const title=state.running?'Размещение выполняется':counts.done===ds.length&&ds.length?'Пакет размещён':counts.error?'Есть документы, требующие исправления':counts.unknown?'Результат размещения уточняется':'Проверка перед размещением';return `<div class="section-row"><div><h2>${title}</h2><p class="muted">${qty(ds.length,'документ','документа','документов')} · УНК ${esc(state.client.unk)}</p></div><p class="muted" aria-live="polite">Размещено: ${counts.done} · Ошибок: ${counts.error} · Уточняется: ${counts.unknown}</p></div><div class="result-list">${ds.map((d,i)=>{const r=result(d)||{status:'ready'},ps=phases(d),labels={ready:'Готов к размещению',invalid:'Не готов',running:ps[r.stage],error:'Документ не размещён',done:'Размещён',unknown:'Результат уточняется'};return `<article class="result-row" aria-label="Результат: ${esc(name(d))}"><div class="result-header"><div><h3>${i+1}. ${esc(name(d))}</h3><p class="muted">${esc(d.dossier)} · ${qty(d.components.length,'компонент','компонента','компонентов')}</p></div><span class="result-status ${r.status}">${esc(labels[r.status]||r.status)}</span></div><div class="lane">${ps.map((p,j)=>{const k=r.status==='done'||Number.isInteger(r.stage)&&j<r.stage?'passed':j===r.stage?(r.status==='error'?'failed':'current'):'';return `<span class="${k}">${k==='passed'?'✓ ':''}${p}</span>`;}).join('<span aria-hidden="true">›</span>')}</div><p class="result-message ${['error','invalid'].includes(r.status)?'error':''}">${esc(r.message||(r.status==='done'?`Карточка ${r.recordId} · общий .hash сохранён`:'Одна карточка документа и один общий .hash.'))}</p>${d.importIssue?`<p class="muted">${esc(r.hint)}</p>`:''}<div class="actions">${btn(state.expanded.includes(d.id)?'Скрыть состав':'Показать состав','expand',`data-doc="${d.id}"`,'link')}${['error','invalid'].includes(r.status)&&!d.importIssue&&!state.running?btn(r.code==='SIGNATURE'?'Исправить подписи':'Исправить документ','correct',`data-doc="${d.id}"`,'link'):''}${r.status==='error'?btn('Подробнее','error-details',`data-doc="${d.id}"`,'link'):''}${r.status==='error'&&r.code!=='SIGNATURE'&&!d.importIssue&&!state.running?btn('Повторить','retry-one',`data-doc="${d.id}"`):''}${r.status==='unknown'&&!state.running?btn('Проверить статус','check-status',`data-doc="${d.id}"`):''}</div>${state.expanded.includes(d.id)?artifacts(d,r):''}</article>`;}).join('')}</div>`;}
+  function windowView(){const counts=statusCounts();let body=state.step==='client'?renderClient():state.step==='docs'?editorView():state.step==='pool'?poolView():resultView();let footer='';if(state.step==='client')footer=state.mode==='batch'?btn('К файлам →','to-files','','blue'):btn('К документам →','to-docs','','blue');if(state.step==='docs')footer=(state.mode==='batch'?btn('← Файлы','step','data-step="pool"'):btn('← Клиент','step','data-step="client"'))+btn('К размещению','preflight','','primary');if(state.step==='pool')footer=btn('← Клиент','step','data-step="client"')+btn('К документам →','to-docs','','blue');if(state.step==='results'){footer=btn('← К документам','step',`data-step="docs" ${state.running?'disabled':''}`);if(!state.running&&counts.ready)footer+=btn(`Разместить документы (${counts.ready})`,'run-ready','','primary');}return `<div class="canvas"><section class="window ${state.maximized?'maximized':''}" aria-label="Форма размещения"><header class="window-header"><h1>${state.mode==='single'?'Размещение документа':'Пакетное размещение документов'}</h1><div class="window-controls"><button type="button" class="icon-button cursor-interaction" data-action="maximize" aria-label="Развернуть форму">▣</button><button type="button" class="icon-button cursor-interaction" data-action="close-form" aria-label="Закрыть форму" ${state.running?'disabled':''}>×</button></div></header><div class="window-mode">${state.mode==='single'?btn('Перейти к пакетному размещению','switch-batch','','link'):`<span>${qty(state.docs.length,'документ','документа','документов')} в пакете</span>`}</div><nav class="path-steps" aria-label="Этапы размещения">${(state.mode==='batch'?[['client','1. Клиент и досье'],['pool','2. Файлы'],['docs','3. Документы и компоненты'],['results','4. Размещение']]:[['client','1. Клиент и досье'],['docs','2. Документы и компоненты'],['results','3. Размещение']]).map(([v,t])=>`<button type="button" class="cursor-interaction ${state.step===v?'active':''}" data-action="step" data-step="${v}" ${state.running?'disabled':''}>${t}</button>`).join('')}</nav><div class="window-body">${state.banner?`<div class="banner ${state.bannerError?'error':''}" role="${state.bannerError?'alert':'status'}">${esc(state.banner)}</div>`:''}${body}</div><footer class="window-footer"><span class="muted">${state.running?'Обработка продолжается для каждого документа':state.step==='results'?`Размещено: ${counts.done} · Ошибок: ${counts.error}`:''}</span><div class="actions">${footer}</div></footer></section></div>`;}
+  function fileOptions(role,selected,cid,forProps=false){return state.files.filter(f=>f.role===role&&!components().some(c=>c.id!==cid&&c.signs.some(s=>s.file===f.id||s.sgn===f.id))).map(f=>({value:f.id,label:f.name}));}
+  function popupBody(p){
+    if(p.type==='confirm-client')return {title:'Сменить клиента?',body:'Досье и полученные из них номера будут очищены. Файлы и введённые вручную реквизиты сохранятся.',footer:btn('Отмена','cancel-client')+btn('Сменить клиента','confirm-client','','blue')};
+    if(p.type==='create-dossier')return {title:'Создание досье',body:row('УНК','<div class="readonly">'+esc(state.client.unk)+'</div>')+row('Вид досье','<select class="select" data-new-kind>'+opt(['Договор','Сделка'],p.kind)+'</select>')+row('Номер договора или сделки','<input class="input" data-new-number value="'+esc(p.number)+'">',true),footer:btn('Отмена','close-popup')+btn('Создать','save-new-dossier','','blue')};
+    if(p.type==='dossier')return {title:'Выбор досье',body:`${tree(p.choice||'','popup')}<div class="selected-dossier">${esc(p.choice||'Выберите конечное досье')}</div>`,footer:btn('Отмена','close-popup')+btn('Выбрать','save-dossier',p.choice?'':'disabled','blue')};
+    if(p.type==='component'){const c=p.draft,f=file(c.file),d=doc(p.docId);return {title:p.isNew?'Новый компонент':'Редактирование компонента',body:`<div class="toolbar">${btn('▤ Выбрать из файла','choose-component-file')}</div><h3>Основные атрибуты</h3>${row('№',`<input class="input" type="number" min="1" data-popup-field="order" value="${esc(c.order)}" aria-label="Номер компонента">`)}${row('Тип компонента',`<select class="select" data-popup-field="type" aria-label="Тип компонента" ${d.project?'disabled':''}>${opt(Object.entries(types).map(([v,t])=>({value:v,label:t})),c.type,'Выберите тип')}</select>`,true)}${row('Наименование',`<input class="input" data-popup-field="title" value="${esc(c.title)}" aria-label="Наименование компонента">`,true)}${row('Описание',`<textarea class="textarea" data-popup-field="description" aria-label="Описание компонента">${esc(c.description)}</textarea>`)}${row('Исходный файл',`<select class="select" data-popup-field="file" aria-label="Исходный файл компонента">${opt(state.files.filter(x=>x.role==='document'&&(x.id===c.file||!owners(x).length)).map(x=>({value:x.id,label:x.name})),c.file,'Выберите файл из пакета')}</select>`,true)}${row('Расширение файла',`<div class="readonly">${esc(f?.ext||'')}</div>`,true)}${row('MIME-тип',`<div class="readonly">${esc(f?.mime||'')}</div>`,true)}${row('Размер (КБ)',`<div class="readonly">${f?.size||''}</div>`)}${!p.isNew?row('Переместить в документ',`<select class="select" data-popup-field="moveTo" aria-label="Переместить компонент">${opt([{value:'',label:'Оставить в текущем документе'},...state.docs.filter(x=>x.id!==d.id&&!isLocked(x)).map(x=>({value:x.id,label:name(x)}))],c.moveTo||'')}</select>`):''}`,footer:btn('Отмена','close-popup')+btn('Сохранить','save-component','','blue')};}
+    if(p.type==='signs'){const found=findComp(p.componentId);if(!found)return null;const {c}=found;return {title:`Подписи компонента: ${file(c.file)?.name}`,body:`<p class="muted">${c.type==='ed'?'Для каждой ЭЦП пользователь вкладывает соответствующий SGN. Проверка ЭЦП выполняется при размещении.':'Пользователь вкладывает SGN к этому компоненту.'}</p><div class="toolbar">${btn('▤ Добавить файлы подписей','choose-sign-files')}</div>${p.draft.map((s,i)=>`<section class="signature-item"><div class="section-row"><h3>${c.type==='ed'?'Комплект ЭЦП':'SGN'} ${i+1}</h3>${btn('Убрать','remove-sign-row',`data-index="${i}"`,'link')}</div>${row(c.type==='ed'?'Файл ЭЦП':'Файл SGN',`<select class="select" data-sign-index="${i}" data-sign-field="file" aria-label="${c.type==='ed'?'Файл ЭЦП':'Файл SGN'} ${i+1}">${opt(fileOptions(c.type==='ed'?'eds':'sgn',s.file,c.id),s.file,'Выберите файл')}</select>`,true)}${c.type==='ed'?row('SGN к этой ЭЦП',`<select class="select" data-sign-index="${i}" data-sign-field="sgn" aria-label="SGN к ЭЦП ${i+1}">${opt(fileOptions('sgn',s.sgn,c.id,true),s.sgn,'Выберите SGN')}</select>`,true):''}</section>`).join('')}${!p.draft.length?'<p class="muted" style="padding:20px 0">Подписи не добавлены.</p>':''}${btn(c.type==='ed'?'＋ Добавить комплект ЭЦП + SGN':'＋ Добавить SGN','add-sign-row','','link')}`,footer:btn('Отмена','close-popup')+btn('Сохранить подписи','save-signs','','blue')};}
+    if(p.type==='pool-type')return {title:'Изменение типа компонента',body:`Изменить тип файла «${esc(file(p.fileId)?.name)}» на «${esc(types[p.componentType])}»? Текущие связи с подписями будут сняты. Все файлы останутся на вкладке «Файлы».`,footer:btn('Отмена','close-popup')+btn('Изменить тип','confirm-pool-type','','blue')};
+    if(p.type==='bulk'){const d=doc(p.docId);return {title:'Добавление компонентов из файлов пакета',body:`${freeFiles().map(f=>`<label class="check-line"><input type="checkbox" data-bulk-file="${f.id}" ${p.selected.includes(f.id)?'checked':''}> ${esc(f.name)} <span class="muted">· ${types[d.project?'ed':fileComponentType(f)]}</span></label>`).join('')||'<p class="muted">Нет нераспределённых файлов. Добавьте файлы с компьютера.</p>'}${btn('Добавить файлы с компьютера','add-component-files','','link')}`,footer:btn('Отмена','close-popup')+btn('Добавить компоненты','save-bulk',p.selected.length?'':'disabled','blue')};}
+    if(p.type==='error'){const d=doc(p.docId),r=result(d);return {title:'Внимание! Документ не размещён.',warning:true,body:`<p>${esc(name(d))}</p><p style="margin-top:13px">Ошибка: ${esc(r?.code==='SIGNATURE'?'Проверка подписи провалена.':r?.message||'Ошибка обработки.')}</p>${r?.detail?`<details style="margin-top:12px;overflow-wrap:anywhere"><summary>Технические сведения</summary><p>${esc(r.detail)}</p></details><p class="muted" style="margin-top:12px">${esc(r.hint)}</p>`:''}${r?.componentId?`<p class="muted" style="margin-top:12px">Компонент: ${esc(file(findComp(r.componentId)?.c.file)?.name)}</p>`:''}<p class="muted" style="margin-top:12px">Остальные документы пакета обрабатываются независимо.</p>`,footer:btn('ПОДТВЕРДИТЬ','close-popup')};}
+    if(p.type==='delete')return {title:'Удаление черновика',body:`Удалить документ «${esc(name(doc(p.docId)))}» из пакета? Файлы останутся в списке файлов пакета.`,footer:btn('Отмена','close-popup')+btn('Удалить черновик','confirm-delete','','blue')};
+    if(p.type==='link'){const d=doc(p.docId);const values=p.record?state.docs.filter(x=>x.id!==d.id).map(x=>({value:x.id,label:name(x)})):[...currentDossiers().keys()];return {title:p.record?'Связь с документом':'Связь с досье',body:`${row('Цель связи',`<select class="select" data-link-target aria-label="Цель связи">${opt(values,p.target||'','Выберите объект')}</select>`,true)}${row('Направление',`<select class="select" data-link-direction aria-label="Направление связи">${opt([{value:'one',label:'Односторонняя'},{value:'both',label:'Двусторонняя'}],p.direction||'one')}</select>`)}`,footer:btn('Отмена','close-popup')+btn('Добавить связь','save-link','','blue')};}
+    return null;
+  }
+  function renderPopup(){const p=state.popup;const old=popupHost.querySelector('dialog');if(old?.open)old.close();popupHost.innerHTML='';if(!p)return;const view=popupBody(p);if(!view){state.popup=null;return;}popupHost.innerHTML=`<dialog class="dialog ${view.warning?'warning':''}" aria-labelledby="gd-dialog-title"><header class="dialog-header"><h2 id="gd-dialog-title">${esc(view.title)}</h2>${view.warning?'':`<button type="button" class="icon-button" data-action="close-popup" aria-label="Закрыть окно">×</button>`}</header><div class="dialog-content">${p.message?`<div class="banner error" role="alert">${esc(p.message)}</div>`:''}${view.body}</div><footer class="dialog-footer">${view.footer}</footer></dialog>`;const dialog=popupHost.querySelector('dialog');dialog.addEventListener('cancel',e=>{e.preventDefault();if(state.popup?.type==='confirm-client')state.query=state.client.unk;state.popup=null;render();});dialog.showModal();}
+  function render(){root.querySelector('.create-menu').hidden=!state.menu;root.querySelector('[data-action="menu"]').setAttribute('aria-expanded',String(state.menu));root.querySelector('[data-action="resolve-import-issue"]').hidden=!state.docs.some(d=>d.importIssue&&!isLocked(d));const selector=root.querySelector('[data-scenario]');selector.value=state.scenario;selector.disabled=state.running;for(const b of root.querySelectorAll('.test-bar button'))b.disabled=state.running;screen.innerHTML=state.view==='home'?`<main class="home"><h1 class="home-title">Рабочий стол</h1><section class="home-hint"><h2>Размещение документов</h2><p>Откройте меню «Создать» в верхней части экрана.</p><p class="entry-path">Создать → Пакетное размещение документов</p><p class="muted" style="margin-top:10px">Из обычной формы «Размещение документа» также можно перейти в пакетный режим.</p>${historyView()}</section></main>`:windowView();renderPopup();if(!state.running)root.querySelector('[data-live]').textContent='';}
+  function openForm(mode){state.mode=mode;state.view='form';state.menu=false;state.step='client';notice('');render();persist();}
+  function toDocs(nextStep='docs'){if(!state.client.found){notice('Найдите клиента по УНК.',true);state.step='client';}else{if(nextStep==='docs'&&!state.docs.length){const d=blankDoc();d.dossier=state.defaultDossier;state.docs.push(d);state.active=d.id;}state.step=nextStep;notice('');}render();persist();}
+  function preflight(){if(!state.client.found){state.step='client';notice('Найдите клиента по УНК.',true);render();return;}if(state.mode==='batch'&&freeFiles().some(f=>state.selected.includes(f.id))){state.step='pool';notice('Есть выбранные нераспределённые файлы. Добавьте их в документ или снимите отметку слева от названия файла.',true);render();return;}for(const d of scoped()){if(isLocked(d)||result(d)?.status==='unknown')continue;if(d.importIssue){state.results[d.id]={...d.importIssue,status:'error'};continue;}const errors=validate(d),bad=d.components.find(c=>c.badFingerprint&&c.badFingerprint===fingerprint(c));if(errors.length)state.results[d.id]={status:'invalid',message:errors.join(' ')};else if(bad)state.results[d.id]={status:'error',code:'SIGNATURE',componentId:bad.id,message:'Проверка подписи провалена. Исправьте ЭЦП и SGN перед повтором.'};else state.results[d.id]={status:'ready'};}state.step='results';notice('');render();persist();}
+  function chooseFiles(target){pickerTarget=target;picker.multiple=target.kind!=='component';picker.accept=target.kind==='signs'?'.p7s,.sig,.sign,.sgn':'';picker.click();}
+  function popError(text){state.popup.message=text;renderPopup();}
+  function correctedFiles(){if(state.files.some(f=>f.corrected))return;for(const [name,role] of [['Договор_исправленная.sig','eds'],['Договор_исправленная_props.sgn','sgn']])state.files.push({id:uid('f'),name,role,size:8,ext:name.split('.').pop(),mime:'application/octet-stream',corrected:true});}
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function runDocs(ids){
+    const ds=ids.map(doc).filter(d=>d&&ready(d));if(!ds.length)return;
+    const signatureTarget=ds.find(d=>d.components.some(c=>c.type==='ed')),hashTarget=ds.find(d=>d.components.every(c=>c.type!=='ed'))||ds[0],unknownTarget=ds[1]||ds[0],importTarget=ds[0];
+    const token=++runToken;state.running=true;state.step='results';state.popup=null;notice('');for(const d of ds)state.results[d.id]={status:'running',stage:0,hashDone:false,message:''};render();persist();
+    await Promise.all(ds.map(async(d,i)=>{const r=result(d),ps=phases(d);await sleep(i*100);for(let j=0;j<ps.length;j++){
+      if(token!==runToken)return;r.stage=j;render();await sleep(380+i*35);if(token!==runToken)return;
+      if(state.scenario==='signature'&&d.id===signatureTarget?.id&&ps[j]==='Проверка ЭЦП'){
+        const c=d.components.find(c=>c.type==='ed');const fp=fingerprint(c);if(!c.badFingerprint||c.badFingerprint===fp){c.badFingerprint=fp;r.status='error';r.code='SIGNATURE';r.componentId=c.id;r.message='Проверка подписи провалена. Замените ЭЦП и её SGN или проверьте привязку к исходному файлу.';correctedFiles();render();return;}
+      }
+      if(state.scenario==='hash'&&d.id===hashTarget.id&&ps[j]==='Расчёт общего хэша'&&!d.hashFailedOnce){d.hashFailedOnce=true;r.status='error';r.code='HASH';r.message='СУПП не вернул общий .hash. Документ не размещён. Повторите после восстановления сервиса.';render();return;}
+      if(ps[j]==='Расчёт общего хэша')r.hashDone=true;
+      if(importFailures[state.scenario]&&d.id===importTarget.id&&ps[j]==='Размещение'&&d.resolvedImportScenario!==state.scenario){d.importIssue={...importFailures[state.scenario],code:'IMPORT_REQUEST',scenario:state.scenario,stage:j,hashDone:r.hashDone};Object.assign(r,d.importIssue,{status:'error'});render();return;}
+      if(state.scenario==='import'&&d.id===importTarget.id&&ps[j]==='Размещение'&&!d.importFailedOnce){d.importFailedOnce=true;r.status='error';r.code='IMPORT';r.message='Ошибка импорта документа в ГЭДК. Документ не размещён. Повторите импорт после устранения причины ошибки.';render();return;}
+      if(ps[j]==='Размещение'){d.importCount=(d.importCount||0)+1;d.demoRecordId=d.demoRecordId||`ДЕМО-${String(state.docs.indexOf(d)+1).padStart(3,'0')}`;r.recordId=d.demoRecordId;if(state.scenario==='unknown'&&d.id===unknownTarget.id&&!d.answerLostOnce){d.answerLostOnce=true;r.status='unknown';r.message='Ответ о размещении не получен. Сначала проверьте статус; повторный импорт пока недоступен.';render();return;}}
+    }r.status='done';recordSuccess(d);r.message='';render();}));
+    if(token!==runToken)return;for(const d of ds){const r=result(d);if(r?.status==='error'||r?.status==='unknown')journal.push({time:new Date().toLocaleTimeString('ru'),unk:state.client.unk,title:name(d),reason:r.message});}state.running=false;render();const errorDoc=ds.find(d=>result(d)?.code==='SIGNATURE');if(errorDoc){state.popup={type:'error',docId:errorDoc.id};renderPopup();testNotice('В примере доступны «Договор_исправленная.sig» и её SGN. Через «Исправить подписи» замените оба файла, затем повторите документ.');}const n=statusCounts();root.querySelector('[data-live]').textContent=`Размещено ${n.done}, ошибок ${n.error}, результат уточняется ${n.unknown}.`;persist();
+  }
+  async function checkStatus(id){const d=doc(id),r=result(d);if(r?.status!=='unknown')return;state.running=true;notice('Проверяется результат прежней попытки, новый импорт не запускается.');render();await sleep(500);r.status='done';recordSuccess(d);r.message=`Размещение подтверждено. Карточка ${r.recordId}; повторного создания не было.`;state.running=false;render();persist();}
+  function resolveImportIssues(){
+    if(state.running)return;
+    for(const d of scoped()){if(!d.importIssue||isLocked(d))continue;d.resolvedImportScenario=d.importIssue.scenario;delete d.importIssue;delete state.results[d.id];}
+    state.popup=null;preflight();testNotice('В демонстрации причина ошибки устранена. Разместите готовый документ повторно; успешные карточки сохраняются.');persist();
+  }
+  function currentEditorTarget(){return state.popup?.type==='component'?state.popup.draft:active();}
+  root.addEventListener('click',event=>{
+    const el=event.target.closest('[data-action]');if(!el||el.disabled)return;localStateTouched=true;const a=el.dataset.action;if(state.running&&!['expand','error-details','close-popup'].includes(a))return;
+    if(a==='menu'){state.menu=!state.menu;render();return;}
+    if(a==='open-single'){openForm('single');return;}if(a==='open-batch'){openForm('batch');return;}
+    if(a==='resolve-import-issue'){resolveImportIssues();return;}
+    if(a==='example'){example();render();persist();return;}if(a==='reset'){runToken++;state=init();testNotice('');render();persist();return;}
+    if(a==='close-form'){runToken++;state=init();testNotice('');}
+    if(a==='maximize')state.maximized=!state.maximized;
+    if(a==='switch-batch'){state.mode='batch';if(state.client.found)state.step='docs';notice('Данные текущего документа сохранены. Можно добавить другие документы в тот же пакет.');}
+    if(a==='search-client'){
+      const unk=(state.query??state.client.unk).trim();
+      if(clientLocked())return;
+      if(!clients[unk]){state.query=state.client.unk;notice('Клиент не найден. Проверьте УНК (сценарий UC-01.1).',true);}
+      else if(state.client.found && state.client.unk!==unk)state.popup={type:'confirm-client',unk};
+      else selectClient(unk);
+    }
+    if(a==='cancel-client'){state.query=state.client.unk;state.popup=null;}
+    if(a==='confirm-client')selectClient(state.popup.unk);
+    if(a==='create-dossier' && clients[state.client.unk]?.create && (!el.dataset.doc||!isLocked(doc(el.dataset.doc))))state.popup={type:'create-dossier',docId:el.dataset.doc||'',kind:'Договор',number:''};
+    if(a==='save-new-dossier'){
+      const p=state.popup;if(p?.type!=='create-dossier'||!clients[state.client.unk]?.create)return;
+      const number=popupHost.querySelector('[data-new-number]').value.trim(), kind=popupHost.querySelector('[data-new-kind]').value;
+      p.number=number;p.kind=kind;
+      if(!number){popError('Введите номер договора или сделки.');return;}
+      const label=kind+' № '+number+' УНК_'+state.client.unk;
+      if(currentDossiers().has(label)){popError('Такое досье уже существует. Выберите его в дереве клиента.');return;}
+      currentDossiers().set(label,number);
+      if(p.docId){const d=doc(p.docId);d.dossier=label;touch(d);}else state.defaultDossier=label;
+      state.popup=null;notice('Досье создано.');
+    }
+    if(['new-doc','group-files'].includes(a)&&state.docs.length>=100){notice('В пакете уже 100 документов. Добавить ещё один невозможно.',true);render();return;}
+    if(a==='clear-dossier'){state.defaultDossier='';notice('Выбор досье по умолчанию очищен. Индивидуальные досье документов сохранены.');}
+    if(a==='leaf'){if(el.dataset.context==='popup'){state.popup.choice=el.dataset.value;renderPopup();return;}state.defaultDossier=el.dataset.value;notice('');}
+    if(a==='step'&&el.dataset.step==='pool'){toDocs('pool');return;}
+    if(a==='step'){if(el.dataset.step==='results'){preflight();return;}if(el.dataset.step==='docs'){toDocs();return;}state.step=el.dataset.step;notice('');}
+    if(a==='to-files'){toDocs('pool');return;}if(a==='to-docs'){toDocs();return;}if(a==='preflight'){preflight();return;}
+    if(a==='new-doc'){const d=blankDoc();d.dossier=state.defaultDossier;state.docs.push(d);state.active=d.id;state.tab='attributes';state.mode='batch';state.step='docs';notice('');}
+    if(a==='select-doc'){state.active=el.dataset.doc;notice('');}
+    if(a==='doc-tab'){state.tab=el.dataset.tab;notice('');}
+    if(a==='pool'){state.step='pool';notice('');}
+    if(a==='pick-dossier'){const d=doc(el.dataset.doc);state.popup={type:'dossier',docId:d.id,choice:d.dossier};}
+    if(a==='save-dossier'){const p=state.popup,d=doc(p.docId);if(d&&!isLocked(d)){d.dossier=p.choice;touch(d);}state.popup=null;}
+    if(a==='close-popup'){if(state.popup?.type==='confirm-client')state.query=state.client.unk;state.popup=null;}
+    if(a==='confirm-pool-type'){const p=state.popup;if(p?.type==='pool-type'){setPoolComponentType(p.fileId,p.componentType);state.popup=null;}}
+    if(a==='new-component'){const d=active();state.popup={type:'component',docId:d.id,isNew:true,draft:{id:uid('c'),file:'',title:'',description:'',type:d.project?'ed':'dev',signs:[],order:d.components.length+1}};}
+    if(a==='edit-component'){const f=findComp(el.dataset.component);if(f&&!isLocked(f.d))state.popup={type:'component',docId:f.d.id,isNew:false,draft:JSON.parse(JSON.stringify(f.c))};}
+    if(a==='choose-component-file'){chooseFiles({kind:'component'});return;}
+    if(a==='save-component'){const p=state.popup,c=p.draft,d=doc(p.docId);if(!file(c.file)||!c.type||!c.title.trim()){popError('Выберите исходный файл, тип компонента и заполните наименование.');return;}if(file(c.file).role!=='document'){popError('Для компонента выберите исходный файл документа. ЭЦП и SGN добавляются через «Подписи».');return;}if(d.project)c.type='ed';file(c.file).componentType=c.type;if(p.isNew)d.components.push({...c});else{const i=d.components.findIndex(x=>x.id===c.id);d.components[i]={...c};}if(c.moveTo){const target=doc(c.moveTo);if(target&&!isLocked(target)){d.components=d.components.filter(x=>x.id!==c.id);target.components.push({...c,moveTo:''});touch(target);}}touch(d);state.popup=null;state.tab='components';notice('Компонент сохранён в черновике документа.');}
+    if(a==='remove-component'){const f=findComp(el.dataset.component);if(f&&!isLocked(f.d)){f.d.components=f.d.components.filter(c=>c.id!==f.c.id);touch(f.d);notice('Компонент убран из документа. Его файлы остались в файлах пакета.');}}
+    if(a==='add-component-files'){chooseFiles({kind:'components',docId:active().id});return;}
+    if(a==='add-pool-files'){chooseFiles({kind:'pool'});return;}
+    if(a==='bulk-components')state.popup={type:'bulk',docId:active().id,selected:[],componentType:active().project?'ed':'dev'};
+    if(a==='save-bulk'){const p=state.popup,d=doc(p.docId);for(const id of p.selected){const f=file(id);if(f&&!owners(f).length){addComponent(d,f,d.project?'ed':fileComponentType(f));}}touch(d);state.popup=null;state.tab='components';}
+    if(a==='signatures'){const f=findComp(el.dataset.component);if(f&&!isLocked(f.d))state.popup={type:'signs',componentId:f.c.id,draft:JSON.parse(JSON.stringify(f.c.signs))};}
+    if(a==='add-sign-row'){state.popup.draft.push({file:'',sgn:null});renderPopup();return;}
+    if(a==='remove-sign-row'){state.popup.draft.splice(Number(el.dataset.index),1);renderPopup();return;}
+    if(a==='choose-sign-files'){chooseFiles({kind:'signs'});return;}
+    if(a==='save-signs'){const p=state.popup,found=findComp(p.componentId);if(!found)return;const {c,d}=found;const seen=[];for(const s of p.draft){if(c.type==='ed'&&(file(s.file)?.role!=='eds'||file(s.sgn)?.role!=='sgn')){popError('Для каждого комплекта ЭД выберите ЭЦП и соответствующий SGN.');return;}if(c.type==='devsign'&&file(s.file)?.role!=='sgn'){popError('Для ДЭВ с подписью выберите файл SGN.');return;}for(const id of [s.file,s.sgn].filter(Boolean)){if(seen.includes(id)){popError('Один файл подписи или SGN добавлен повторно.');return;}seen.push(id);}}c.signs=JSON.parse(JSON.stringify(p.draft));touch(d);state.popup=null;notice('Файлы подписей привязаны к выбранному компоненту.');}
+    if(a==='delete-doc'){if(!isLocked(active()))state.popup={type:'delete',docId:active().id};}
+    if(a==='confirm-delete'){state.docs=state.docs.filter(d=>d.id!==state.popup.docId);state.active=state.docs[0]?.id||'';if(!state.docs.length){const d=blankDoc();d.dossier=state.defaultDossier;state.docs.push(d);state.active=d.id;}state.popup=null;}
+    if(a==='group-files'||a==='append-files'){let target;if(a==='group-files'){target=blankDoc();target.dossier=state.defaultDossier;state.docs.push(target);state.active=target.id;state.mode='batch';}else target=active();for(const id of state.selected){const f=file(id);if(!f||f.role!=='document'||owners(f).some(isLocked))continue;const old=components().find(c=>c.file===id);if(old){for(const d of state.docs)if(d.components.some(c=>c.id===old.id)){d.components=d.components.filter(c=>c.id!==old.id);touch(d);}target.components.push(old);}else addComponent(target,f,target.project?'ed':fileComponentType(f));}touch(target);state.selected=[];state.step='docs';state.tab='attributes';notice('Выбранные файлы объединены в одну форму добавления документа. Укажите вид, подвид и номер документа.');}
+    if(a==='add-dossier-link'||a==='add-record-link')state.popup={type:'link',docId:active().id,record:a==='add-record-link',target:'',direction:'one'};
+    if(a==='save-link'){const p=state.popup,d=doc(p.docId),ls=p.record?d.recordLinks:d.links;if(!p.target){popError('Выберите цель связи.');return;}if(ls.some(x=>x.target===p.target)){popError('Такая связь уже добавлена.');return;}ls.push({target:p.target,direction:p.direction});touch(d);state.popup=null;}
+    if(a==='remove-link'){const d=active(),ls=el.dataset.record==='true'?d.recordLinks:d.links;ls.splice(Number(el.dataset.index),1);touch(d);}
+    if(a==='expand'){const id=el.dataset.doc;state.expanded=state.expanded.includes(id)?state.expanded.filter(x=>x!==id):[...state.expanded,id];}
+    if(a==='error-details')state.popup={type:'error',docId:el.dataset.doc};
+    if(a==='correct'){const d=doc(el.dataset.doc),r=result(d);state.active=d.id;state.step='docs';state.tab=r?.code==='SIGNATURE'?'components':'attributes';notice('Исправьте только этот документ. Успешно размещённые документы останутся без изменений.');if(r?.code==='SIGNATURE'){const c=d.components.find(c=>c.id===r.componentId);if(c)state.popup={type:'signs',componentId:c.id,draft:JSON.parse(JSON.stringify(c.signs))};}}
+    if(a==='run-ready'){runDocs(scoped().filter(ready).map(d=>d.id));return;}
+    if(a==='retry-one'){runDocs([el.dataset.doc]);return;}
+    if(a==='check-status'){checkStatus(el.dataset.doc);return;}
+    render();persist();
+  });
+  root.addEventListener('input',event=>{const el=event.target;if(state.running)return;localStateTouched=true;if(el.hasAttribute('data-client-unk')){if(!state.docs.some(isLocked))state.query=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);el.value=state.query??state.client.unk;return;}if(el.dataset.docField){const d=active();if(d&&!isLocked(d)){d[el.dataset.docField]=el.type==='checkbox'?el.checked:el.value;touch(d);const title=root.querySelector('.doc-button.selected .name');if(title)title.textContent=name(d);persist();}return;}if(el.dataset.popupField&&state.popup?.draft){state.popup.draft[el.dataset.popupField]=el.value;}});
+  root.addEventListener('change',event=>{
+    const el=event.target;if(state.running)return;localStateTouched=true;
+    if(el.hasAttribute('data-scenario')){state.scenario=el.value;state.results=Object.fromEntries(Object.entries(state.results).filter(([,r])=>['done','unknown'].includes(r.status)));for(const d of state.docs){delete d.hashFailedOnce;delete d.answerLostOnce;delete d.importFailedOnce;delete d.importIssue;delete d.resolvedImportScenario;for(const c of d.components)delete c.badFingerprint;}notice('Выбран новый демонстрационный сценарий. Предыдущие результаты макета сброшены.');}
+    if(el.dataset.docField){const d=active();if(!d||isLocked(d))return;const field=el.dataset.docField;d[field]=el.type==='checkbox'?el.checked:el.value;touch(d);if(field==='kind')d.subtype='';if(field==='project'&&d.project){for(const c of d.components)if(c.type!=='ed'){c.type='ed';c.signs=[];}notice('Для проекта ЭД тип компонентов установлен как ЭД. Добавьте ЭЦП и SGN.');}if(el.tagName==='INPUT'&&el.type!=='checkbox'){persist();return;}}
+    if(el.dataset.popupField&&state.popup?.draft){const p=state.popup,c=p.draft,field=el.dataset.popupField;c[field]=el.value;if(field==='file'){const f=file(c.file);if(f){c.title=f.name.replace(/\.[^.]+$/,'');c.signs=[];}}if(field==='type')c.signs=[];renderPopup();return;}
+    if(el.dataset.signField&&state.popup?.type==='signs'){state.popup.draft[Number(el.dataset.signIndex)][el.dataset.signField]=el.value;state.popup.message='';renderPopup();return;}
+    if(el.dataset.bulkFile){const p=state.popup;p.selected=el.checked?[...new Set([...p.selected,el.dataset.bulkFile])]:p.selected.filter(id=>id!==el.dataset.bulkFile);renderPopup();return;}
+    if(el.dataset.poolSelect)state.selected=el.checked?[...new Set([...state.selected,el.dataset.poolSelect])]:state.selected.filter(id=>id!==el.dataset.poolSelect);
+    if(el.dataset.poolComponentType){
+      const f=file(el.dataset.poolComponentType),type=el.value;
+      if(f&&f.role==='document'&&types[type]&&fileComponentType(f)!==type&&!owners(f).some(d=>isLocked(d)||d.project)){
+        if(components().some(c=>c.file===f.id&&c.signs.length))state.popup={type:'pool-type',fileId:f.id,componentType:type};
+        else setPoolComponentType(f.id,type);
+      }
+      render();persist();return;
+    }
+    if(el.hasAttribute('data-link-target')){state.popup.target=el.value;return;}
+    if(el.hasAttribute('data-link-direction')){state.popup.direction=el.value;return;}
+    if(el===picker){const list=Array.from(picker.files||[]),target=pickerTarget;if(!target)return;const added=list.map(addFile);picker.value='';if(target.kind==='pool'){state.step='pool';notice(`Добавлено файлов: ${added.length}. Распределите исходные файлы по документам.`);}if(target.kind==='components'){const d=doc(target.docId);for(const f of added)if(f.role==='document')addComponent(d,f,d.project?'ed':'dev');touch(d);state.popup=null;state.tab='components';notice('Исходные файлы добавлены как компоненты. ЭЦП и SGN привязываются через «Подписи».');}if(target.kind==='component'&&state.popup?.type==='component'){const f=added[0];if(f?.role==='document'){Object.assign(state.popup.draft,{file:f.id,title:f.name.replace(/\.[^.]+$/,''),signs:[]});}else state.popup.message='Выберите исходный файл документа, а не файл подписи.';renderPopup();persist();return;}if(target.kind==='signs'&&state.popup?.type==='signs'){const found=findComp(state.popup.componentId),p=state.popup;if(found){if(found.c.type==='ed'&&added.filter(f=>f.role==='eds').length===1&&added.filter(f=>f.role==='sgn').length===1)p.draft.push({file:added.find(f=>f.role==='eds').id,sgn:added.find(f=>f.role==='sgn').id});else if(found.c.type==='devsign')for(const f of added.filter(f=>f.role==='sgn'))p.draft.push({file:f.id,sgn:null});}renderPopup();persist();return;}testNotice('Выбраны только имена и размеры файлов. Содержимое не считывается и не отправляется в ГЭДК.');}
+    render();persist();
+  });
+  render();
+})();
+</script>
+<!-- UC45_FRAGMENT_END -->
+
+</body>
+</html>
