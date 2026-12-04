@@ -1610,6 +1610,12 @@ html>body{padding:0}</style>
 #gedk-packet-v2 .tree-leaf{display:block;border:0;background:transparent;color:#626b70;text-align:left;padding:6px 10px 6px 30px;width:100%;overflow-wrap:anywhere}
 #gedk-packet-v2 .tree-leaf.selected{background:#edf1f3;color:#8c6c05}
 #gedk-packet-v2 .tree-leaf:before{content:'▰';color:#e0b62c;margin-right:7px}
+#gedk-packet-v2 .folder-level{list-style:none;padding-left:22px;margin:2px 0}
+#gedk-packet-v2 .folder-tree summary{cursor:pointer;padding:3px 0}
+#gedk-packet-v2 .folder-tree .tree-leaf{padding:4px 8px}
+#gedk-packet-v2 .folder-tree summary .tree-leaf{display:inline-block;width:auto}
+#gedk-packet-v2 .folder-category{display:inline-block;padding:3px 8px}
+#gedk-packet-v2 .folder-category:before{content:'▱';color:#7b858b;margin-right:7px}
 #gedk-packet-v2 .selected-dossier{margin:12px 0;font-size:13px;padding:9px 0;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
 #gedk-packet-v2 .client-info{padding-top:8px;border-top:1px solid #eee}
 #gedk-packet-v2 .editor-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:15px;align-items:start}
@@ -1718,8 +1724,222 @@ html>body{padding:0}</style>
     '000003': {type:'ФИ', name:'Демо-институт', identifier:'000000003', create:false}
   };
   const registry = Object.fromEntries(Object.keys(clients).map(unk => [unk, new Map()]));
-  const dossiers = ['Общие документы УНК_000001','Договор № 42 УНК_000001','Пакет услуг УНК_000001','Текущий счёт УНК_000001'];
-  dossiers.forEach((v,i)=>registry['000001'].set(v,i===1?'42':''));
+  const flTree = [
+    [
+      "01 Досье физического лица",
+      null,
+      [
+        [
+          "1.1.1 Досье физического лица УНК_000001",
+          "",
+          [
+            [
+              "01 Общие документы",
+              null,
+              [
+                [
+                  "1.1.1.1.1 Общие документы УНК_000001",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "02 Интернет-банк",
+              null,
+              [
+                [
+                  "1.1.1.2.1 Интернет-банк УНК_000001",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "03 Пакеты услуг",
+              null,
+              [
+                [
+                  "1.1.1.3.1 Пакет услуг № ДЕМО-01",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "04 Текущие счета",
+              null,
+              [
+                [
+                  "1.1.1.4.1 Текущий счет № ДЕМО-01",
+                  "",
+                  []
+                ],
+                [
+                  "1.1.1.4.2 Текущий счет № ДЕМО-02",
+                  "",
+                  []
+                ],
+                [
+                  "1.1.1.4.3 Текущий счет № ДЕМО-03",
+                  "",
+                  []
+                ],
+                [
+                  "1.1.1.4.4 Текущий счет № ДЕМО-04",
+                  "",
+                  []
+                ],
+                [
+                  "1.1.1.4.5 Текущий счет № ДЕМО-05",
+                  "",
+                  []
+                ],
+                [
+                  "1.1.1.4.6 Текущий счет № ДЕМО-06",
+                  "",
+                  []
+                ],
+                [
+                  "1.1.1.4.7 Текущий счет № ДЕМО-07",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "05 Обезличенные металлические счета",
+              null,
+              [
+                [
+                  "1.1.1.5.1 Обезличенный металлический счет № ДЕМО-01",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "06 Временные счета",
+              null,
+              [
+                [
+                  "1.1.1.6.1 Временный счет № ДЕМО-01",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "07 Благотворительные счета",
+              null,
+              [
+                [
+                  "1.1.1.7.1 Благотворительный счет № ДЕМО-01",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "08 Специальные счета",
+              null,
+              [
+                [
+                  "1.1.1.8.1 Специальный счет № ДЕМО-01",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "09 Счета эскроу",
+              null,
+              [
+                [
+                  "1.1.1.9.1 Счет эскроу № ДЕМО-01",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "10 Вклады (депозиты)",
+              null,
+              [
+                [
+                  "1.1.1.10.1 Вклад (депозит) № ДЕМО-01",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "11 БПК",
+              null,
+              [
+                [
+                  "1.1.1.11.1 БПК № ДЕМО-01",
+                  "",
+                  []
+                ],
+                [
+                  "1.1.1.11.2 БПК № ДЕМО-02",
+                  "",
+                  []
+                ]
+              ]
+            ],
+            [
+              "12 Миграция",
+              null,
+              []
+            ]
+          ]
+        ]
+      ]
+    ],
+    [
+      "02 Досье валютного контроля",
+      null,
+      [
+        [
+          "1.2.1 Контракт № 42",
+          "42",
+          []
+        ],
+        [
+          "1.2.2 Контракт № 43",
+          "43",
+          []
+        ],
+        [
+          "1.2.3 Контракт № 44",
+          "44",
+          []
+        ]
+      ]
+    ],
+    [
+      "03 Операции на финансовом рынке",
+      null,
+      [
+        [
+          "1.3.1 Операции на финансовом рынке УНК_000001",
+          "",
+          []
+        ]
+      ]
+    ]
+  ];
+  function registerFolders(nodes,map){
+    for(const [label,number,children] of nodes){
+      if(number!==null)map.set(label,number);
+      registerFolders(children,map);
+    }
+  }
+  registerFolders(flTree,registry['000001']);
+  const flGeneralDossier=flTree[0][2][0][2][0][2][0][0];
+  const flContractDossier=flTree[1][2][0][0];
   registry['000003'].set('Общие документы УНК_000003','');
   const archive = [], journal = [];
   const currentDossiers = () => registry[state.client.unk] || new Map();
@@ -1780,12 +2000,12 @@ html>body{padding:0}</style>
   function notice(text,error=false){state.banner=text;state.bannerError=error;}
   function testNotice(text){const el=root.querySelector('.test-notice');el.textContent=text;el.hidden=!text;}
   function example(){
-    const oldView=state.view,oldScenario=state.scenario;runToken++;state=init();state.scenario=oldScenario;state.client={unk:'000001',found:true};state.defaultDossier=dossiers[0];state.examplePrepared=true;
+    const oldView=state.view,oldScenario=state.scenario;runToken++;state=init();state.scenario=oldScenario;state.client={unk:'000001',found:true};state.defaultDossier=flGeneralDossier;state.examplePrepared=true;
     const fs=[['Договор.pdf','document',420],['Приложение.pdf','document',180],['Договор.sig','eds',8],['Договор_props.sgn','sgn',5],['Приложение.p7s','eds',8],['Приложение_props.sgn','sgn',5],['Заявление.pdf','document',240],['Сведения.pdf','document',125],['Анкета.pdf','document',310],['Анкета.sgn','sgn',5]];
     state.files=fs.map((f,i)=>({id:'f'+(i+1),name:f[0],role:f[1],size:f[2],ext:f[0].split('.').pop(),mime:f[1]==='document'?'application/pdf':'application/octet-stream'}));
-    const a=blankDoc();Object.assign(a,{id:'d1',title:'Договор с приложением',kind:'Договор',subtype:'Договор',number:'42',dossier:dossiers[1]});addComponent(a,file('f1'),'ed').signs=[{file:'f3',sgn:'f4'}];addComponent(a,file('f2'),'ed').signs=[{file:'f5',sgn:'f6'}];
-    const b=blankDoc();Object.assign(b,{id:'d2',title:'Заявление клиента',kind:'Заявление',subtype:'Заявление клиента',number:'',noNumber:true,dossier:dossiers[0]});addComponent(b,file('f7'));addComponent(b,file('f8'));
-    const c=blankDoc();Object.assign(c,{id:'d3',title:'Анкета клиента',kind:'Анкета',subtype:'Анкета клиента',number:'',noNumber:true,dossier:dossiers[0]});addComponent(c,file('f9'),'devsign').signs=[{file:'f10',sgn:null}];
+    const a=blankDoc();Object.assign(a,{id:'d1',title:'Договор с приложением',kind:'Договор',subtype:'Договор',number:'42',dossier:flContractDossier});addComponent(a,file('f1'),'ed').signs=[{file:'f3',sgn:'f4'}];addComponent(a,file('f2'),'ed').signs=[{file:'f5',sgn:'f6'}];
+    const b=blankDoc();Object.assign(b,{id:'d2',title:'Заявление клиента',kind:'Заявление',subtype:'Заявление клиента',number:'',noNumber:true,dossier:flGeneralDossier});addComponent(b,file('f7'));addComponent(b,file('f8'));
+    const c=blankDoc();Object.assign(c,{id:'d3',title:'Анкета клиента',kind:'Анкета',subtype:'Анкета клиента',number:'',noNumber:true,dossier:flGeneralDossier});addComponent(c,file('f9'),'devsign').signs=[{file:'f10',sgn:null}];
     state.docs=[a,b,c];state.active='d1';state.view=oldView;state.step=oldView==='form'?'docs':'client';
     testNotice(oldView==='home'?'Пример подготовлен: 3 документа из 5 файлов, ЭЦП и SGN. Откройте «Создать → Пакетное размещение документов».':'Пример содержит 3 документа из 5 файлов. Для ЭД уже приложены ЭЦП и SGN.');
   }
@@ -1801,7 +2021,26 @@ html>body{padding:0}</style>
 
   function tree(selected,context){
     const labels=[...currentDossiers().keys()];
-    return '<div class="tree"><div class="tree-branch">'+esc(clients[state.client.unk].name)+'</div>'+labels.map(v=>btn(esc(v),'leaf','data-context="'+context+'" data-value="'+esc(v)+'" aria-pressed="'+(v===selected)+'"',v===selected?'tree-leaf selected':'tree-leaf')).join('')+(labels.length?'':'<p>У клиента пока нет досье.</p>')+'</div>';
+    const leaf=label=>btn(esc(label),'leaf','data-context="'+context+'" data-value="'+esc(label)+'" aria-pressed="'+(label===selected)+'"',label===selected?'tree-leaf selected':'tree-leaf');
+    if(state.client.unk!=='000001'){
+      return '<div class="tree"><div class="tree-branch">'+esc(clients[state.client.unk].name)+'</div>'+labels.map(leaf).join('')+(labels.length?'':'<p>У клиента пока нет досье.</p>')+'</div>';
+    }
+    const listed=new Set();
+    function containsSelection([label,,children]){
+      return label===selected||children.some(containsSelection);
+    }
+    function list(nodes,depth){
+      return '<ul class="folder-level">'+nodes.map(([label,number,children])=>{
+        if(number!==null)listed.add(label);
+        const entry=number===null?'<span class="folder-category">'+esc(label)+'</span>':leaf(label);
+        if(!children.length)return '<li>'+entry+'</li>';
+        const open=depth<2||children.some(containsSelection);
+        return '<li><details '+(open?'open':'')+'><summary>'+entry+'</summary>'+list(children,depth+1)+'</details></li>';
+      }).join('')+'</ul>';
+    }
+    const groups=list(flTree,0);
+    const added=labels.filter(label=>!listed.has(label));
+    return '<div class="tree folder-tree"><div class="tree-branch">УНК_000001</div>'+groups+(added.length?'<ul class="folder-level">'+added.map(label=>'<li>'+leaf(label)+'</li>').join('')+'</ul>':'')+'</div>';
   }
   function row(label,content,required=false){return `<div class="form-row"><span class="label">${label}${required?' <span class="required">*</span>':''}</span><div>${content}</div></div>`;}
   function inputField(field,value,label,extra=''){return `<input class="input" data-doc-field="${field}" value="${esc(value)}" aria-label="${label}" ${extra}>`;}
