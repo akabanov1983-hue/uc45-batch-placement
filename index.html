@@ -1998,6 +1998,7 @@ html>body{padding:0}</style>
   const incomingPendingLinks=d=>state.docs.filter(from=>from.id!==d.id&&result(from)?.status==='unknown'&&recordPointsTo(from,d));
   const pendingLinkMessage=docs=>`Документ нельзя удалить, пока не подтверждён результат размещения: ${docs.map(d=>'«'+name(d)+'»').join(', ')}.`;
   const hasFreePackageFiles=()=>state.files.some(f=>!owners(f).length);
+  const closeNeedsConfirmation=()=>state.view==='form'&&state.mode==='batch'&&(state.docs.some(d=>!isDone(d))||hasFreePackageFiles());
   const componentSelection=d=>d.components.filter(c=>state.componentSelected.includes(c.id));
   const fileRemoval=(ids,clear)=> {
     const targets=state.files.filter(f=>clear||ids.includes(f.id));
@@ -2192,6 +2193,7 @@ html>body{padding:0}</style>
   function renderPopup(){const p=state.popup;const old=popupHost.querySelector('dialog');if(old?.open)old.close();popupHost.innerHTML='';if(!p)return;const view=popupBody(p);if(!view){state.popup=null;return;}popupHost.innerHTML=`<dialog class="dialog ${view.warning?'warning':''}" aria-labelledby="gd-dialog-title"><header class="dialog-header"><h2 id="gd-dialog-title">${esc(view.title)}</h2>${view.warning?'':`<button type="button" class="icon-button" data-action="close-popup" aria-label="Закрыть окно">×</button>`}</header><div class="dialog-content">${p.message?`<div class="banner error" role="alert">${esc(p.message)}</div>`:''}${view.body}</div><footer class="dialog-footer">${view.footer}</footer></dialog>`;const dialog=popupHost.querySelector('dialog');dialog.addEventListener('cancel',e=>{e.preventDefault();if(state.popup?.type==='confirm-client')state.query=state.client.unk;state.popup=null;render();});dialog.showModal();}
   function render(){root.querySelector('.create-menu').hidden=!state.menu;root.querySelector('[data-action="menu"]').setAttribute('aria-expanded',String(state.menu));root.querySelector('[data-action="resolve-import-issue"]').hidden=!state.docs.some(d=>d.importIssue&&!d.importIssue.fixField&&!isLocked(d));const statusSelector=root.querySelector('[data-status-outcome]');statusSelector.value=state.statusOutcome;statusSelector.disabled=state.running;root.querySelector('[data-status-demo]').hidden=!state.docs.some(d=>result(d)?.status==='unknown');const selector=root.querySelector('[data-scenario]');selector.value=state.scenario;selector.disabled=state.running;for(const b of root.querySelectorAll('.test-bar button'))b.disabled=state.running||!!state.folderContext&&b.dataset.action==='example';screen.innerHTML=state.view==='home'?`<main class="home"><h1 class="home-title">Рабочий стол</h1><section class="home-hint"><h2>Размещение документов</h2><p>Откройте меню «Создать» в верхней части экрана.</p><p class="entry-path">Создать → Пакетное размещение документов</p>${btn('Открыть папку досье','open-demo-folder','','link')}${btn('Демонстрация: папка без права размещения','open-restricted-folder','','link')}${historyView()}</section></main>`:state.view==='folder'?`<main class="home"><h1 class="home-title">${esc(demoFolder.dossier)}</h1><section class="home-hint"><p>УНК ${esc(demoFolder.unk)}</p>${state.folderBrowseAllowed?btn('Разместить документ','open-folder-single','','blue'):'<p>В этом досье недоступно размещение документов.</p>'}</section></main>`:windowView();renderPopup();if(!state.running)root.querySelector('[data-live]').textContent='';}
   function setFolderContext(context){state.folderContext=context;state.client={unk:context.unk,found:true};state.query=context.unk;state.defaultDossier=context.dossier;}
+  function startFreshForm(mode){runToken++;pickerTarget=null;state=init();testNotice('');openForm(mode);}
   function openForm(mode){state.mode=mode;state.view='form';state.menu=false;state.step='client';state.tab='attributes';if(mode==='single'&&!active()){const d=blankDoc();d.dossier=state.defaultDossier;state.docs.push(d);state.active=d.id;}notice('');render();persist();}
   function toDocs(nextStep='docs'){if(!state.client.found){notice('Найдите клиента по УНК.',true);state.step='client';}else{if(nextStep==='docs'&&!state.docs.length){const d=blankDoc();d.dossier=state.defaultDossier;state.docs.push(d);state.active=d.id;}state.step=nextStep;notice('');}render();persist();}
   function preflight(){if(!state.client.found){state.step='client';notice('Найдите клиента по УНК.',true);render();return;}for(const d of scoped()){if(isLocked(d)||result(d)?.status==='unknown')continue;if(d.importIssue){state.results[d.id]={...d.importIssue,status:'error'};continue;}if(result(d)?.status==='error')continue;const errors=validate(d),bad=d.components.find(c=>c.badFingerprint&&c.badFingerprint===fingerprint(c));if(errors.length)state.results[d.id]={status:'invalid',message:errors.join(' ')};else if(bad)state.results[d.id]={status:'invalid',code:'SIGNATURE',componentId:bad.id,message:'Проверка подписи провалена. Исправьте подпись перед повтором.'};else state.results[d.id]={status:'ready'};}state.step='results';notice('');render();persist();}
@@ -2243,7 +2245,7 @@ html>body{padding:0}</style>
   root.addEventListener('click',event=>{
     const el=event.target.closest('[data-action]');if(!el||el.disabled)return;localStateTouched=true;const a=el.dataset.action;if(state.running&&!['expand','error-details','close-popup'].includes(a))return;
     if(a==='menu'){state.menu=!state.menu;render();return;}
-    if(a==='open-single'||a==='open-batch'){runToken++;pickerTarget=null;state=init();testNotice('');openForm(a==='open-single'?'single':'batch');return;}
+    if(a==='open-single'||a==='open-batch'){const mode=a==='open-single'?'single':'batch';if(closeNeedsConfirmation()){state.menu=false;state.popup={type:'confirm-close',nextMode:mode};render();return;}startFreshForm(mode);return;}
     if(a==='resolve-import-issue'){resolveImportIssues();return;}
     if(a==='example'){example();render();persist();return;}if(a==='reset'){runToken++;state=init();testNotice('');render();persist();return;}
     if(a==='open-demo-folder'||a==='open-restricted-folder'){state.view='folder';state.menu=false;state.folderBrowseAllowed=a==='open-demo-folder';render();return;}
@@ -2257,9 +2259,10 @@ html>body{padding:0}</style>
       openForm('batch');
       return;
     }
-    if(a==='close-form'&&state.mode==='batch'&&(state.docs.some(d=>!isDone(d))||hasFreePackageFiles())){
+    if(a==='close-form'&&closeNeedsConfirmation()){
       state.popup={type:'confirm-close'};renderPopup();return;
     }
+    if(a==='confirm-close'&&state.popup?.type==='confirm-close'&&state.popup.nextMode){startFreshForm(state.popup.nextMode);return;}
     if(a==='close-form'||a==='confirm-close'){runToken++;pickerTarget=null;state=init();testNotice('');}
     if(a==='maximize')state.maximized=!state.maximized;
     if(a==='search-client'){
