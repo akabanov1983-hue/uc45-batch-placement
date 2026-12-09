@@ -1993,7 +1993,7 @@ html>body{padding:0}</style>
   const isLocked=d=>['done','unknown'].includes(result(d)?.status);
   const owners=f=>state.docs.filter(d=>d.components.some(c=>c.file===f.id||c.signs.some(s=>s.file===f.id||s.sgn===f.id)));
   const fileProtected=f=>!!f&&owners(f).some(isLocked);
-  const recordPointsTo=(from,target)=>from.recordLinks.some(l=>l.target===target.id)||target.recordLinks.some(l=>l.target===from.id&&l.direction==='both');
+  const recordPointsTo=(from,target)=>from.recordLinks.some(l=>l.target===target.id); // The reverse view of a two-way link is not a stored reference.
   function closesRecordCycle(sourceId,targetId){
     const stack=[targetId],seen=new Set();
     while(stack.length){const id=stack.pop();if(id===sourceId)return true;if(seen.has(id))continue;seen.add(id);const d=doc(id);if(d)for(const l of d.recordLinks)if(doc(l.target))stack.push(l.target);}
