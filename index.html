@@ -1616,6 +1616,8 @@ html>body{padding:0}</style>
 #gedk-packet-v2 .tree-leaf.selected{background:#edf1f3;color:#8c6c05}
 #gedk-packet-v2 .tree-leaf:before{content:'▰';color:#e0b62c;margin-right:7px}
 #gedk-packet-v2 .folder-level{list-style:none;padding-left:22px;margin:2px 0}
+#gedk-packet-v2 .client-tree-title{font-size:13px;font-weight:400;text-transform:uppercase;color:#676d70;margin:5px 0}
+#gedk-packet-v2 .client-tree-title+.tree-branch:before{content:'▰';color:#e0b62c;margin-right:7px}
 #gedk-packet-v2 .folder-tree summary{cursor:pointer;padding:3px 0}
 #gedk-packet-v2 .folder-tree .tree-leaf{padding:4px 8px}
 #gedk-packet-v2 .folder-tree summary .tree-leaf{display:inline-block;width:auto}
@@ -1726,6 +1728,7 @@ html>body{padding:0}</style>
   const clients = {
     '000001': {type:'ФЛ', name:'Иванов Иван Иванович', identifier:'0000000A000PB0', create:true},
     '000002': {type:'ЮЛ', name:'ООО «Демо»', identifier:'000000002', create:true},
+    '0002KF': {type:'ЮЛ', name:'ООО «Пример»', identifier:'000000004', create:true},
     '000003': {type:'ФИ', name:'Демо-институт', identifier:'000000003', create:false}
   };
   const registry = Object.fromEntries(Object.keys(clients).map(unk => [unk, new Map()]));
@@ -1943,6 +1946,95 @@ html>body{padding:0}</style>
     }
   }
   registerFolders(flTree,registry['000001']);
+  // Дерево ЮЛ. В снимке ГЭДК разделы SUBFILE служат для навигации, реальные досье FILE доступны для выбора.
+  function corporateTree(unk){
+    return [
+    ["01 Юридическое дело", null, [
+      ["1.1.1 Юридическое дело (ЮД) УНК_" + unk, "", []]
+    ]],
+    ["02 Идентификационное досье", null, [
+      ["1.2.1 Идентификационное досье УНК_" + unk, "", []]
+    ]],
+    ["03 Вклады (депозиты)/Займ от нерезидента", null, []],
+    ["04 Досье валютного контроля", null, [
+      ["1.4.1 Контракт №28122026/124-01 09122026", "28122026/124-01", []],
+      ["1.4.2 Контракт №28122026/124-02 09122026", "28122026/124-02", []],
+      ["1.4.3 Контракт №28122026/124-03 09122026", "28122026/124-03", []],
+      ["1.4.4 Контракт №28122026/124-04 09122026", "28122026/124-04", []],
+      ["1.4.5 Контракт №28122026/124-05 09122026", "28122026/124-05", []],
+      ["1.4.6 Контракт №28122026/124-06 09122026", "28122026/124-06", []]
+    ]],
+    ["05 Активные и документарные операции по поручению клиентов", null, [
+      ["1.5.1 Активные и документарные операции по поручению клиентов (АО)_УНК_" + unk, "", [
+        ["01 Общие документы", null, [
+          ["1.5.1.1.1 Общие документы (ОД)", "", []]
+        ]],
+        ["02 Отказы по сделкам", null, []],
+        ["03 Кредитные досье", null, []],
+        ["04 Досье по факторингу", null, [
+          ["1.5.1.4.1 Досье по факторингу_" + unk, "", []]
+        ]],
+        ["05 Гарантии, выданные Банком под токены", null, []],
+        ["06 Гарантии, выданные Банком", null, []],
+        ["07 Аккредитивы, открытые Банком", null, []],
+        ["08 Досье по облигациям эмитентов ЮЛ", null, []],
+        ["09 Обеспечение", null, []],
+        ["10 Проблемные активы", null, []]
+      ]]
+    ]],
+    ["06 Документарные операции в пользу клиентов, агентские сделки", null, []],
+    ["07 Эквайринг", null, []],
+    ["08 Операции на финансовом рынке", null, [
+      ["1.8.1 Операции на финансовом рынке", "", [
+        ["01 Доверительное управление (ДУ)", null, []],
+        ["02 Дилерская деятельность (ДД)", null, []],
+        ["03 Брокер (Б)", null, []],
+        ["04 Иностранный брокер (ИБ)", null, []],
+        ["05 Ценные бумаги (ЦБ)", null, []],
+        ["06 Эмиссионные документы", null, [
+          ["1.8.1.6.1 Эмиссионные документы", "", []]
+        ]]
+      ]]
+    ]],
+    ["09 Миграция", null, []],
+    ["10 Счет Эскроу", null, []]
+  ];
+  }
+  const corpTrees=new Map();
+  for(const [unk,client] of Object.entries(clients)){
+    if(client.type!=='ЮЛ')continue;
+    const nodes=corporateTree(unk);
+    corpTrees.set(unk,nodes);
+    registerFolders(nodes,registry[unk]);
+  }
+  // Номер раздела и номер созданного досье задают путь, в том числе внутри АО.
+  const corporateKinds=[
+    {name:'Контракт',path:'1.4'},
+    {name:'Кредитное досье',path:'1.5.1.3'},
+    {name:'Договор эквайринга',path:'1.7'}
+  ];
+  const dossierKinds=()=>corpTrees.has(state.client.unk)?corporateKinds.map(k=>k.name):['Договор','Сделка'];
+  function createDossierEntry(kind,number){
+    const unk=state.client.unk;
+    const folders=currentDossiers();
+    if(corpTrees.has(unk)){
+      const target=corporateKinds.find(k=>k.name===kind);
+      if(!target)return '';
+      let branch=corpTrees.get(unk);
+      for(const index of target.path.split('.').slice(1)){
+        branch=branch[Number(index)-1][2];
+      }
+      if(branch.some(([,value])=>value===number))return '';
+      const label=target.path+'.'+(branch.length+1)+' '+kind+' №'+number+' УНК_'+unk;
+      branch.push([label,number,[]]);
+      folders.set(label,number);
+      return label;
+    }
+    const label=kind+' № '+number+' УНК_'+state.client.unk;
+    if(folders.has(label))return '';
+    folders.set(label,number);
+    return label;
+  }
   const flGeneralDossier=flTree[0][2][0][2][0][2][0][0];
   const flContractDossier=flTree[1][2][0][0];
   registry['000003'].set('Общие документы УНК_000003','');
@@ -2075,7 +2167,7 @@ html>body{padding:0}</style>
     const errors=[];if(!state.client.found)errors.push('Найдите клиента по УНК.');if(!d.dossier)errors.push('Выберите конечное досье.');if(!d.kind)errors.push('Выберите вид документа.');if(!d.subtype)errors.push('Выберите подвид документа.');if(!d.date||d.date>today())errors.push('Укажите дату документа не позднее текущей.');if(!d.noNumber&&!d.number.trim())errors.push('Укажите номер документа или отметьте «Б/Н».');if(d.start&&d.end&&d.end<d.start)errors.push('Дата окончания срока действия раньше даты начала.');if(!d.components.length)errors.push('Добавьте хотя бы один компонент.');
     for(const c of d.components){const filename=file(c.file)?.name||'Файл';if(c.type==='ed'&&!c.signs.length)errors.push(`${filename}: добавьте ЭЦП.`);if(c.type==='devsign'&&!c.signs.length)errors.push(`${filename}: добавьте SGN.`);const ids=[];for(const s of c.signs){if(c.type==='ed'&&(file(s.file)?.role!=='eds'||(s.sgn&&file(s.sgn)?.role!=='sgn')))errors.push(`${filename}: выберите файл ЭЦП и проверьте формат SGN, если он приложен.`);if(c.type==='devsign'&&file(s.file)?.role!=='sgn')errors.push(`${filename}: требуется файл SGN.`);for(const id of [s.file,s.sgn].filter(Boolean)){if(ids.includes(id))errors.push(`${filename}: один файл подписи или SGN добавлен дважды.`);ids.push(id);if(components().some(other=>other.id!==c.id&&other.signs.some(x=>x.file===id||x.sgn===id)))errors.push(`${filename}: файл подписи или SGN привязан к другому компоненту.`);}}}
     if(state.mode==='batch'){for(const target of state.docs.filter(other=>other.id!==d.id&&d.recordLinks.some(link=>link.target===other.id)&&!isDone(other))){errors.push('Не подтверждено размещение связанного документа «'+name(target)+'». Сначала разместите его или удалите ссылку.');}}
-    return [...new Set(errors)];
+     return [...new Set(errors)];
   }
   function persist(){}
 
@@ -2085,7 +2177,8 @@ html>body{padding:0}</style>
   function tree(selected,context){
     const labels=[...currentDossiers().keys()];
     const leaf=label=>btn(esc(label),'leaf','data-context="'+context+'" data-value="'+esc(label)+'" aria-pressed="'+(label===selected)+'"',label===selected?'tree-leaf selected':'tree-leaf');
-    if(state.client.unk!=='000001'){
+    const nodes=corpTrees.get(state.client.unk) || (state.client.unk==='000001'?flTree:null);
+    if(!nodes){
       return '<div class="tree"><div class="tree-branch">'+esc(clients[state.client.unk].name)+'</div>'+labels.map(leaf).join('')+(labels.length?'':'<p>У клиента пока нет досье.</p>')+'</div>';
     }
     const listed=new Set();
@@ -2097,13 +2190,14 @@ html>body{padding:0}</style>
         if(number!==null)listed.add(label);
         const entry=number===null?'<span class="folder-category">'+esc(label)+'</span>':leaf(label);
         if(!children.length)return '<li>'+entry+'</li>';
-        const open=depth<2||children.some(containsSelection);
+        const open=depth<2||(corpTrees.has(state.client.unk)&&depth===2)||children.some(containsSelection);
         return '<li><details '+(open?'open':'')+'><summary>'+entry+'</summary>'+list(children,depth+1)+'</details></li>';
       }).join('')+'</ul>';
     }
-    const groups=list(flTree,0);
+    const groups=list(nodes,0);
     const added=labels.filter(label=>!listed.has(label));
-    return '<div class="tree folder-tree"><div class="tree-branch">УНК_000001</div>'+groups+(added.length?'<ul class="folder-level">'+added.map(label=>'<li>'+leaf(label)+'</li>').join('')+'</ul>':'')+'</div>';
+    const title=corpTrees.has(state.client.unk)?'<h3 class="client-tree-title">Дерево клиента</h3>':'';
+    return '<div class="tree folder-tree">'+title+'<div class="tree-branch">УНК_'+esc(state.client.unk)+'</div>'+groups+(added.length?'<ul class="folder-level">'+added.map(label=>'<li>'+leaf(label)+'</li>').join('')+'</ul>':'')+'</div>';
   }
   function row(label,content,required=false){return `<div class="form-row"><span class="label">${label}${required?' <span class="required">*</span>':''}</span><div>${content}</div></div>`;}
   function inputField(field,value,label,extra=''){return `<input class="input" data-doc-field="${field}" value="${esc(value)}" aria-label="${label}" ${extra}>`;}
@@ -2122,7 +2216,7 @@ html>body{padding:0}</style>
     }
     const icon=(symbol,style='')=>'<span class="client-tool-icon '+style+'" aria-hidden="true">'+symbol+'</span>';
     return '<h2>Клиент</h2>'+
-      row('УНК','<input class="input" aria-label="УНК клиента" data-client-unk maxlength="6" value="'+esc(query)+'" '+(clientLocked()?'disabled':'')+'><p class="muted">'+(state.folderContext?'Клиент задан выбранной папкой досье.':'Введите УНК и нажмите «Поиск» для поиска клиента')+'</p>'+(state.folderContext?'':'<p class="muted">Примеры УНК: 000001 (ФЛ), 000002 (ЮЛ), 000003 (ФИ, без права создания досье).</p>'),true)+
+      row('УНК','<input class="input" aria-label="УНК клиента" data-client-unk maxlength="6" value="'+esc(query)+'" '+(clientLocked()?'disabled':'')+'><p class="muted">'+(state.folderContext?'Клиент задан выбранной папкой досье.':'Введите УНК и нажмите «Поиск» для поиска клиента')+'</p>'+(state.folderContext?'':'<p class="muted">Примеры УНК: 000001 (ФЛ), 000002 и 0002KF (ЮЛ), 000003 (ФИ, без права создания досье).</p>'),true)+
       (c?'<div class="client-info">'+row(c.type==='ФЛ'?'ФИО физического лица':'Наименование',value(c.name))+row(c.type==='ФЛ'?'Личный номер':'УНП',value(c.identifier))+row('Тип клиента',value(c.type))+'</div>':'')+
       '<div class="toolbar client-toolbar" role="group" aria-label="Клиент и досье">'+
       btn(icon('','search-icon')+'Поиск','search-client',clientLocked()||!query.trim()?'disabled':'')+
@@ -2176,14 +2270,14 @@ html>body{padding:0}</style>
   }
   function popupBody(p){
     if(p.type==='confirm-client')return {title:'Сменить клиента?',body:'Будут сброшены выбранные досье, полученные из них значения и связи с размещёнными документами прежнего клиента. Файлы, введённые вручную реквизиты и связи между документами пакета сохранятся.',footer:btn('Отмена','cancel-client')+btn('Сменить клиента','confirm-client','','blue')};
-    if(p.type==='create-dossier')return {title:'Создание досье',body:row('УНК','<div class="readonly">'+esc(state.client.unk)+'</div>')+row('Вид досье','<select class="select" data-new-kind>'+opt(['Договор','Сделка'],p.kind)+'</select>')+row('Номер договора или сделки','<input class="input" data-new-number value="'+esc(p.number)+'">',true),footer:btn('Отмена','close-popup')+btn('Создать','save-new-dossier','','blue')};
+    if(p.type==='create-dossier')return {title:'Создание досье',body:row('УНК','<div class="readonly">'+esc(state.client.unk)+'</div>')+row('Вид досье','<select class="select" aria-label="Вид досье" data-new-kind>'+opt(dossierKinds(),p.kind)+'</select>')+row('Номер договора или сделки','<input class="input" aria-label="Номер договора или сделки" data-new-number value="'+esc(p.number)+'">',true),footer:btn('Отмена','close-popup')+btn('Создать','save-new-dossier','','blue')};
     if(p.type==='dossier')return {title:'Выбор досье',body:`${tree(p.choice||'','popup')}<div class="selected-dossier">${esc(p.choice||'Выберите конечное досье')}</div>`,footer:btn('Отмена','close-popup')+btn('Выбрать','save-dossier',p.choice?'':'disabled','blue')};
     if(p.type==='component'){const c=p.draft,f=file(c.file),d=doc(p.docId);return {title:p.isNew?'Новый компонент':'Редактирование компонента',body:`<div class="toolbar">${btn('▤ Выбрать из файла','choose-component-file')}</div><h3>Основные атрибуты</h3>${row('№',`<input class="input" type="number" min="1" data-popup-field="order" value="${esc(c.order)}" aria-label="Номер компонента">`)}${row('Тип компонента',`<select class="select" data-popup-field="type" aria-label="Тип компонента" ${d.project?'disabled':''}>${opt(Object.entries(types).map(([v,t])=>({value:v,label:t})),c.type,'Выберите тип')}</select>`,true)}${row('Наименование',`<input class="input" data-popup-field="title" value="${esc(c.title)}" aria-label="Наименование компонента">`,true)}${row('Описание',`<textarea class="textarea" data-popup-field="description" aria-label="Описание компонента">${esc(c.description)}</textarea>`)}${row('Исходный файл',`<select class="select" data-popup-field="file" aria-label="Исходный файл компонента">${opt(state.files.filter(x=>x.role==='document'&&(x.id===c.file||!owners(x).length)).map(x=>({value:x.id,label:x.name})),c.file,'Выберите файл из пакета')}</select>`,true)}${row('Расширение файла',`<div class="readonly">${esc(f?.ext||'')}</div>`,true)}${row('MIME-тип',`<div class="readonly">${esc(f?.mime||'')}</div>`,true)}${row('Размер (КБ)',`<div class="readonly">${f?.size||''}</div>`)}`,footer:btn('Отмена','close-popup')+btn('Сохранить','save-component','','blue')};}
     if(p.type==='signs'){const found=findComp(p.componentId);if(!found)return null;const {c}=found;return {title:`Подписи компонента: ${file(c.file)?.name}`,body:`<p class="muted">${c.type==='ed'?'При ручном размещении SGN к ЭЦП необязателен. Проверка ЭЦП выполняется при размещении.':'Пользователь вкладывает SGN к этому компоненту.'}</p><div class="toolbar">${btn('▤ Добавить файлы подписей','choose-sign-files')}</div>${p.draft.map((s,i)=>`<section class="signature-item"><div class="section-row"><h3>Подпись ${i+1}</h3>${btn('Убрать','remove-sign-row',`data-index="${i}"`,'link')}</div>${row(c.type==='ed'?'Файл ЭЦП':'Файл SGN',`<select class="select" data-sign-index="${i}" data-sign-field="file" aria-label="${c.type==='ed'?'Файл ЭЦП':'Файл SGN'} ${i+1}">${opt(fileOptions(c.type==='ed'?'eds':'sgn',s.file,c.id),s.file,'Выберите файл')}</select>`,true)}${c.type==='ed'?row('SGN к этой ЭЦП',`<select class="select" data-sign-index="${i}" data-sign-field="sgn" aria-label="SGN к ЭЦП ${i+1}">${opt(fileOptions('sgn',s.sgn,c.id,true),s.sgn,'Выберите SGN')}</select>`)+signerFields(s,i):''}</section>`).join('')}${!p.draft.length?'<p class="muted" style="padding:20px 0">Подписи не добавлены.</p>':''}${btn(p.draft.some(s=>s.file)?'Добавить еще подпись':'+ Добавить из пакета','add-sign-row',p.draft.some(s=>!s.file)?'disabled':'','link')}`,footer:btn('Отмена','close-popup')+btn('Сохранить подписи','save-signs','','blue')};}
     if(p.type==='pool-type')return {title:'Изменение типа компонента',body:`Изменить тип файла «${esc(file(p.fileId)?.name)}» на «${esc(types[p.componentType])}»? Текущие связи с подписями будут сняты. Все файлы останутся на вкладке «Файлы».`,footer:btn('Отмена','close-popup')+btn('Изменить тип','confirm-pool-type','','blue')};
     if(p.type==='bulk'){const d=doc(p.docId);return {title:'Добавление компонентов из файлов пакета',body:`${freeFiles().map(f=>`<label class="check-line"><input type="checkbox" data-bulk-file="${f.id}" ${p.selected.includes(f.id)?'checked':''}> ${esc(f.name)} <span class="muted">· ${types[d.project?'ed':fileComponentType(f)]}</span></label>`).join('')||'<p class="muted">Нет нераспределённых файлов. Добавьте файлы с компьютера.</p>'}${btn('Добавить файлы с компьютера','add-component-files','','link')}`,footer:btn('Отмена','close-popup')+btn('Добавить компоненты','save-bulk',p.selected.length?'':'disabled','blue')};}
     if(p.type==='error'){const d=doc(p.docId),r=result(d);return {title:'Внимание! Документ не размещён.',warning:true,body:`<p>${esc(name(d))}</p><p style="margin-top:13px">Ошибка: ${esc(r?.code==='SIGNATURE'?'Проверка подписи провалена.':r?.message||'Ошибка обработки.')}</p>${r?.detail?`<details style="margin-top:12px;overflow-wrap:anywhere"><summary>Технические сведения</summary><p>${esc(r.detail)}</p></details><p class="muted" style="margin-top:12px">${esc(r.hint)}</p>`:''}${r?.componentId?`<p class="muted" style="margin-top:12px">Компонент: ${esc(file(findComp(r.componentId)?.c.file)?.name)}</p>`:''}<p class="muted" style="margin-top:12px">Остальные документы пакета обрабатываются независимо.</p>`,footer:btn('ПОДТВЕРДИТЬ','close-popup')};}
-    if(p.type==='confirm-close'){const warnings=[];if(state.docs.some(d=>!isDone(d)))warnings.push('При закрытии формы неразмещённые документы не сохранятся в пакете.');if(hasFreePackageFiles())warnings.push('Свободные файлы исчезнут из пакета.');return {title:'Закрыть форму?',body:warnings.length>1?`<ul>${warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:`<p>${esc(warnings[0])}</p>`,footer:btn('Остаться','close-popup')+btn('Закрыть','confirm-close','','blue')};}
+    if(p.type==='confirm-close'){const warnings=[];if(state.docs.some(d=>!isDone(d)))warnings.push('При закрытии формы неразмещённые документы не сохранятся в пакете.');if(hasFreePackageFiles())warnings.push('Файлы, не связанные с документами, исчезнут из пакета.');return {title:'Закрыть форму?',body:warnings.length>1?`<ul>${warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:`<p>${esc(warnings[0])}</p>`,footer:btn('Остаться','close-popup')+btn('Закрыть','confirm-close','','blue')};}
     if(p.type==='remove-pool'){
       const plan=fileRemoval(p.ids,p.clear), list=(items,describe)=>'<ul>'+items.map(x=>'<li>'+esc(describe(x))+'</li>').join('')+'</ul>';
       return {title:p.clear?'Очистить список файлов?':'Удалить выбранные файлы?',body:`<p>${plan.eligible.length?'Будут удалены из пакета:':'Нет файлов, доступных для удаления.'}</p>${plan.eligible.length?list(plan.eligible,f=>f.name):''}${plan.affected.length?'<p>Будут изменены документы:</p>'+list(plan.affected,name):''}${plan.skipped.length?'<p>Останутся: эти файлы связаны с размещёнными документами или с документами, по которым ещё нет результата.</p>'+list(plan.skipped,f=>f.name):''}`,footer:btn('Отмена','close-popup')+(plan.eligible.length?btn(p.clear?'Очистить':'Удалить','confirm-remove-pool','','blue'):'')};
@@ -2281,16 +2375,16 @@ html>body{padding:0}</style>
     }
     if(a==='cancel-client'){state.query=state.client.unk;state.popup=null;}
     if(a==='confirm-client')selectClient(state.popup.unk);
-    if(a==='create-dossier' && clients[state.client.unk]?.create && (!el.dataset.doc||!isLocked(doc(el.dataset.doc))))state.popup={type:'create-dossier',docId:el.dataset.doc||'',kind:'Договор',number:''};
+    if(a==='create-dossier' && clients[state.client.unk]?.create && (!el.dataset.doc||!isLocked(doc(el.dataset.doc))))state.popup={type:'create-dossier',docId:el.dataset.doc||'',kind:dossierKinds()[0],number:''};
     if(a==='save-new-dossier'){
       const p=state.popup;if(p?.type!=='create-dossier'||!clients[state.client.unk]?.create)return;
       const number=popupHost.querySelector('[data-new-number]').value.trim(), kind=popupHost.querySelector('[data-new-kind]').value;
       p.number=number;p.kind=kind;
       if(!number){popError('Введите номер договора или сделки.');return;}
-      const label=kind+' № '+number+' УНК_'+state.client.unk;
-      if(currentDossiers().has(label)){popError('Такое досье уже существует. Выберите его в дереве клиента.');return;}
-      currentDossiers().set(label,number);
-      if(p.docId){const d=doc(p.docId);d.dossier=label;touch(d);}else state.defaultDossier=label;
+      const label=createDossierEntry(kind,number);
+      if(!label){popError('Такое досье уже существует. Выберите его в дереве клиента.');return;}
+      const targetDoc=p.docId?doc(p.docId):state.mode==='single'?active():null;
+      if(targetDoc){targetDoc.dossier=label;touch(targetDoc);}else state.defaultDossier=label;
       state.popup=null;notice('Досье создано.');
     }
     if(a==='clear-dossier'){state.defaultDossier='';if(state.mode==='single'){active().dossier='';touch(active());}notice('Выбор досье по умолчанию очищен. Индивидуальные досье документов сохранены.');}
@@ -2351,9 +2445,24 @@ html>body{padding:0}</style>
     if(a==='check-status'){checkStatus(el.dataset.doc);return;}
     render();persist();
   });
-  root.addEventListener('input',event=>{const el=event.target;if(state.running)return;localStateTouched=true;if(el.dataset.signerField&&state.popup?.type==='signs'){updateSignerField(el);return;}if(el.hasAttribute('data-client-unk')){if(!clientLocked())state.query=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);el.value=state.query??state.client.unk;updateSearchButton();return;}if(el.dataset.docField){const d=active();if(d&&!isLocked(d)){d[el.dataset.docField]=el.type==='checkbox'?el.checked:el.value;touch(d);const title=root.querySelector('.doc-button.selected .name');if(title)title.textContent=name(d);persist();}return;}if(el.dataset.popupField&&state.popup?.draft){state.popup.draft[el.dataset.popupField]=el.value;}});
+  root.addEventListener('input',event=>{const el=event.target;if(state.running)return;localStateTouched=true;if(state.popup?.type==='create-dossier'&&el.hasAttribute('data-new-number')){
+      state.popup.number=el.value;
+      if(state.popup.message){
+        state.popup.message='';
+        popupHost.querySelector('dialog [role="alert"]')?.remove();
+      }
+      return;
+    }
+    if(el.dataset.signerField&&state.popup?.type==='signs'){updateSignerField(el);return;}if(el.hasAttribute('data-client-unk')){if(!clientLocked())state.query=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);el.value=state.query??state.client.unk;updateSearchButton();return;}if(el.dataset.docField){const d=active();if(d&&!isLocked(d)){d[el.dataset.docField]=el.type==='checkbox'?el.checked:el.value;touch(d);const title=root.querySelector('.doc-button.selected .name');if(title)title.textContent=name(d);persist();}return;}if(el.dataset.popupField&&state.popup?.draft){state.popup.draft[el.dataset.popupField]=el.value;}});
   root.addEventListener('change',event=>{
     const el=event.target;if(state.running)return;localStateTouched=true;
+    if(el.hasAttribute('data-client-unk'))return;
+    if(state.popup?.type==='create-dossier' && (el.hasAttribute('data-new-kind')||el.hasAttribute('data-new-number'))){
+      // При уходе из поля сохраняем ввод без замены окна и кнопки под курсором.
+      if(el.hasAttribute('data-new-kind'))state.popup.kind=el.value;
+      else state.popup.number=el.value;
+      return;
+    }
     if(el.hasAttribute('data-status-outcome')){state.statusOutcome=el.value;return;}
     if(el.hasAttribute('data-scenario')){state.scenario=el.value;state.results=Object.fromEntries(Object.entries(state.results).filter(([,r])=>['done','unknown'].includes(r.status)));for(const d of state.docs){delete d.hashFailedOnce;delete d.answerLostOnce;delete d.importFailedOnce;delete d.importIssue;delete d.resolvedImportScenario;for(const c of d.components)delete c.badFingerprint;}notice('Выбран новый демонстрационный сценарий. Предыдущие результаты макета сброшены.');}
     if(el.dataset.docField){const d=active();if(!d||isLocked(d))return;const field=el.dataset.docField;d[field]=el.type==='checkbox'?el.checked:el.value;touch(d);if(field==='kind')d.subtype='';if(field==='project'&&d.project){for(const c of d.components)if(c.type!=='ed'){c.type='ed';c.signs=[];}notice('Для проекта ЭД тип компонентов установлен как ЭД. Добавьте ЭЦП и SGN.');}if(el.tagName==='INPUT'&&el.type!=='checkbox'){persist();return;}}
